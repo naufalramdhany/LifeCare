@@ -1,15 +1,13 @@
-import { ScrollView, View, StyleSheet } from "react-native"; // Import komponen dasar untuk layout dan styling
-import HealthItem from "./HealthItem"; // Import komponen item (untuk menampilkan 1 data health/blog)
-export default function HealthList({ data }) { // Komponen menerima props "data" (array berisi list artikel)
+import React from "react";
+import { ScrollView, View, StyleSheet } from "react-native";
+import HealthItem from "./HealthItem";
 
+export default function HealthList({ data }) {
   return (
     <ScrollView>
       <View style={styles.container}>
-        {data.map((item) => ( // Loop setiap data untuk ditampilkan
-          <>
-            <HealthItem key={item.id} item={item} />
-            {/* Render komponen HealthItem, item dikirim sebagai props */}
-          </>
+        {data.map((item) => (
+          <HealthItem key={item.id} item={item} />
         ))}
       </View>
     </ScrollView>
@@ -18,7 +16,7 @@ export default function HealthList({ data }) { // Komponen menerima props "data"
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16, // Jarak dalam container (semua sisi)
-    gap: 16, // Jarak antar item (fitur baru React Native, tidak semua versi support)
+    padding: 16,
+    gap: 16,
   },
 });
