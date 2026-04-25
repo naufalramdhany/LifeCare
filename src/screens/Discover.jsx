@@ -2,11 +2,19 @@ import {
   StyleSheet,
   Text,
   View,
+  FlatList,
+  TouchableOpacity,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Search } from "lucide-react-native";
+import colors from "../../assets/theme/colors";
+import ItemSmall from "../components/ItemSmall";
+import { blogs } from "../data/blogs";
+import { useNavigation } from "@react-navigation/native";
 
 export default function Discover() {
+  const navigation = useNavigation();
+
   return (
     <SafeAreaView style={styles.container}>
       
@@ -23,17 +31,25 @@ export default function Discover() {
         </View>
       </View>
 
-      {/* EMPTY STATE */}
-      <View style={styles.empty}>
-
-        <Text style={styles.emptyText}>
-          Find tips about healthy lifestyle, diet, and workout
-        </Text>
-      </View>
+      {/* LIST */}
+      <FlatList
+        data={blogs}
+        keyExtractor={(item) => item.id.toString()}
+        contentContainerStyle={{ paddingTop: 10 }}
+        renderItem={({ item }) => (
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => navigation.navigate("Detail", { item })}
+          >
+            <ItemSmall item={item} />
+          </TouchableOpacity>
+        )}
+      />
 
     </SafeAreaView>
   );
 }
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -49,7 +65,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontFamily: "Poppins-ExtraBold",
-    color: "#0F0F0F",
+    color: colors.green(),
   },
 
   searchContainer: {
@@ -68,25 +84,5 @@ const styles = StyleSheet.create({
   placeholder: {
     color: "#7887A5",
     fontFamily: "Poppins-Medium",
-  },
-
-  empty: {
-    marginTop: 50,
-    alignItems: "center",
-    paddingHorizontal: 24,
-  },
-
-  emptyTitle: {
-    fontSize: 16,
-    fontFamily: "Poppins-Bold",
-    color: "#0F0F0F",
-    marginBottom: 6,
-  },
-
-  emptyText: {
-    fontSize: 13,
-    fontFamily: "Poppins-Regular",
-    color: "#7887A5",
-    textAlign: "center",
   },
 });

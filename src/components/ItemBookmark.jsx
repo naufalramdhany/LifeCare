@@ -1,32 +1,91 @@
-import { View, Text, StyleSheet } from "react-native";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Image,
+  TouchableOpacity,
+} from "react-native";
+import { ReceiptText } from "lucide-react-native";
+import { colors } from "../../assets/theme";
+import { useNavigation } from "@react-navigation/native";
 
 export default function ItemBookmark({ item }) {
+  const navigation = useNavigation();
+
   return (
-    <View style={styles.card}>
-      <Text style={styles.title}>{item.title}</Text>
-      <Text style={styles.text}>{item.category}</Text>
-    </View>
+    <TouchableOpacity
+      style={styles.card}
+      onPress={() => navigation.navigate("Detail", { item })}
+    >
+      {/* IMAGE KIRI */}
+      <Image source={{ uri: item.image }} style={styles.image} />
+
+      {/* CONTENT KANAN */}
+      <View style={styles.content}>
+        
+        {/* HEADER */}
+        <View style={styles.header}>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={styles.category}>{item.category}</Text>
+
+            <Text style={styles.title} numberOfLines={2}>
+              {item.title}
+            </Text>
+          </View>
+
+          <ReceiptText color={colors.grey(0.6)} size={20} />
+        </View>
+
+        {/* DATE */}
+        <Text style={styles.date}>{item.date}</Text>
+      </View>
+    </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#F0F2F5", // grey soft
-    padding: 15,
+    backgroundColor: "#FFFFFF",
     borderRadius: 12,
+    overflow: "hidden",
+    flexDirection: "row",
+    elevation: 4,
     marginBottom: 12,
+   
+  },
+
+  image: {
+    width: 90,
+    height: 90,
+    borderRadius: 12,
+  },
+
+  content: {
+    flex: 1,
+    padding: 10,
+    justifyContent: "space-between",
+  },
+
+  header: {
+    flexDirection: "row",
+    gap: 10,
+  },
+
+  category: {
+    fontSize: 10,
+    fontFamily: "Poppins-SemiBold",
+    color: "#2ECC71",
   },
 
   title: {
-    fontSize: 14,
-    fontFamily: "Poppins-SemiBold",
+    fontSize: 10,
+    fontFamily: "Poppins-Bold",
     color: "#0F0F0F",
   },
 
-  text: {
-    fontSize: 12,
+  date: {
+    fontSize: 10,
     fontFamily: "Poppins-Medium",
     color: "#7887A5",
-    marginTop: 4,
   },
 });

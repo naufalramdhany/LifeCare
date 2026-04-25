@@ -1,102 +1,112 @@
-import { View, Text, StyleSheet, ImageBackground } from "react-native";
-import { Clock, MessageCircle, Bookmark } from "lucide-react-native";
-import { colors } from "../../assets/theme";
+import {
+  View,
+  Text,
+  StyleSheet,
+  ImageBackground,
+} from "react-native";
+import { Bookmark } from "lucide-react-native";
 
 export default function HealthItem({ item }) {
   return (
-    <View style={styles.card}>
-      {/* Gambar utama */}
+    <View style={styles.cardItem}>
       <ImageBackground
         source={{ uri: item.image }}
-        style={styles.image}
-        imageStyle={styles.imageRadius}
-      />
-      <View style={styles.content}>
-        {/* Kategori */}
-        <Text style={styles.category}>
-          {item.category}
-        </Text>
-        {/* Judul */}
-        <Text style={styles.title}>
-          {item.title}
-        </Text>
-        {/* Info (tanggal & komentar) */}
-        <View style={styles.infoRow}>
-          {/* Icon jam */}
-          <Clock size={12} color={colors.grey(0.5)} />
-          {/* Tanggal */}
-          <Text style={styles.text}>
-            {item.date}
-          </Text>
-          {/* Icon komentar */}
-          <MessageCircle size={12} color={colors.grey(0.5)} />
-          {/* Jumlah komentar */}
-          <Text style={styles.text}>
-            {item.comment}
-          </Text>
-          {/* Bookmark */}
-          <Bookmark size={16} color={colors.green()} />
+        style={styles.cardImage}
+        imageStyle={{ borderRadius: 15 }}
+      >
+        <View style={styles.overlay}>
+
+          {/* ICON */}
+          <View style={styles.iconWrapper}>
+            <Bookmark color="#FFFFFF" size={20} />
+          </View>
+
+          {/* TEXT */}
+          <View style={styles.info}>
+            <Text style={styles.title} numberOfLines={2}>
+              {item.title}
+            </Text>
+
+            <View style={styles.rowBottom}>
+              <Text style={styles.category}>{item.category}</Text>
+              <Text style={styles.separator}>-</Text>
+              <Text style={styles.date}>{item.date}</Text>
+            </View>
+          </View>
+
         </View>
-      </View>
+      </ImageBackground>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.white(),
-    borderRadius: 16,
-    overflow: "hidden",
-
-    // Shadow iOS
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-
-    // Shadow Android
-    elevation: 5,
+  cardItem: {
     marginBottom: 16,
   },
 
-  image: {
+  cardImage: {
     width: "100%",
-    height: 180,
+    height: 200,
+    justifyContent: "space-between",
   },
 
-  imageRadius: {
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
+  overlay: {
+    flex: 1,
+    padding: 15,
+    justifyContent: "space-between",
+    backgroundColor: "rgba(0,0,0,0.2)", // biar text kebaca
+    borderRadius: 15,
   },
 
-  content: {
-    padding: 12,
+  iconWrapper: {
+    alignSelf: "flex-end",
+    backgroundColor: "rgba(255,255,255,0.3)",
+    padding: 6,
+    borderRadius: 6,
+  },
+
+  info: {
+    gap: 6,
   },
 
   category: {
-    fontSize: 13,
-    color: colors.green(),
+    fontSize: 11,
     fontFamily: "Poppins-SemiBold",
-    marginBottom: 4,
+    color: "#FFF",
+        textShadowColor: "rgba(0,0,0,0.7)",
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 3,
   },
 
   title: {
-    fontSize: 15,
-    fontFamily: "Poppins-SemiBold",
-    color: colors.black(),
-    lineHeight: 20,
-    marginBottom: 6,
+    fontSize: 14,
+    fontFamily: "Poppins-Bold",
+    color: "#FFFFFF",
+
+    textShadowColor: "rgba(0,0,0,0.7)",
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 3,
   },
 
-  infoRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  text: {
-    fontSize: 10,
-    color: colors.grey(0.6),
+  date: {
+    fontSize: 11,
     fontFamily: "Poppins-Medium",
-    marginHorizontal: 4,
+    color: "#FFFFFF",
+
+    textShadowColor: "rgba(0,0,0,0.7)",
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 3,
   },
+  rowBottom: {
+  flexDirection: "row",
+  alignItems: "center",
+  gap: 8,
+},
+separator: {
+  color: "#FFFFFF",
+  fontSize: 12,
+  fontFamily: "Poppins-Medium",
+},
+
 });

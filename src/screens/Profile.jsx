@@ -7,6 +7,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { profile } from "../data/profile";
 import { Settings, Bell, Shield, Info, LogOut } from "lucide-react-native";
+import colors from "../../assets/theme/colors";
+
 
 export default function Profile() {
   return (
@@ -144,7 +146,7 @@ const styles = StyleSheet.create({
   section: {
     fontSize: 14,
     fontFamily: "Poppins-SemiBold",
-    color: "#7887A5",
+    color: colors.green(),
     marginBottom: 10,
   },
 
@@ -152,6 +154,12 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderRadius: 16,
     marginBottom: 20,
+  elevation: 4,
+
+  shadowColor: "#000",
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.1,
+  shadowRadius: 6,
   },
 
   menuItem: {

@@ -1,11 +1,13 @@
-import { StyleSheet, Text, View, ScrollView } from "react-native";
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from "react-native";
 import { Plus } from "lucide-react-native";
 import { blogs } from "../data/blogs";
 import ItemBookmark from "../components/ItemBookmark";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useNavigation } from "@react-navigation/native";
+import { colors } from "../../assets/theme";
 
 export default function Bookmark() {
-  const bookmarkData = [];
+  const navigation = useNavigation();
 
   return (
     <SafeAreaView style={styles.container}>
@@ -16,28 +18,26 @@ export default function Bookmark() {
         <Plus color="#0F0F0F" size={24} />
       </View>
 
-      {/* CONDITIONAL RENDER */}
-      {bookmarkData.length === 0 ? (
-        // ❌ KOSONG
-        <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>No Bookmarks Yet</Text>
-          <Text style={styles.emptyText}>
-            Save articles you like and they will appear here
-          </Text>
+      {/* LIST */}
+      <ScrollView showsVerticalScrollIndicator={false}>
+        <View style={{ padding: 24 }}>
+          {blogs.map((item) => (
+            <TouchableOpacity
+              key={item.id}
+              activeOpacity={0.8}
+              onPress={() => navigation.navigate("Detail", { item })}
+            >
+              <ItemBookmark item={item} />
+            </TouchableOpacity>
+          ))}
         </View>
-      ) : (
-        // ✅ ADA DATA
-        <ScrollView>
-          <View style={{ padding: 24 }}>
-            {bookmarkData.map((item) => (
-              <ItemBookmark item={item} key={item.id} />
-            ))}
-          </View>
-        </ScrollView>
-      )}
+      </ScrollView>
+
     </SafeAreaView>
   );
-}const styles = StyleSheet.create({
+}
+
+const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#FAFAFA",
@@ -54,27 +54,6 @@ export default function Bookmark() {
   title: {
     fontSize: 20,
     fontFamily: "Poppins-ExtraBold",
-    color: "#0F0F0F",
-  },
-
-  empty: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 24,
-  },
-
-  emptyTitle: {
-    fontSize: 16,
-    fontFamily: "Poppins-Bold",
-    color: "#0F0F0F",
-    marginBottom: 6,
-  },
-
-  emptyText: {
-    fontSize: 13,
-    fontFamily: "Poppins-Regular",
-    color: "#7887A5",
-    textAlign: "center",
+    color : colors.green(),
   },
 });
