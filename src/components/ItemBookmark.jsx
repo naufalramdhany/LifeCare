@@ -50,7 +50,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     flexDirection: "row",
     elevation: 4,
-    marginBottom: 12,
    
   },
 

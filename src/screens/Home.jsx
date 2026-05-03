@@ -18,7 +18,7 @@ export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState(1);
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top"]}>
       {/* STATUS BAR */}
       <StatusBar barStyle="dark-content" backgroundColor={colors.white()} />
 

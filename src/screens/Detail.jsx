@@ -2,11 +2,11 @@ import {
   StyleSheet,
   Text,
   View,
-  ScrollView,
   TouchableOpacity,
+  Animated,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import React, { useState } from "react";
+import React, { useRef } from "react";
 import {
   ArrowLeft,
   Heart,
@@ -21,86 +21,107 @@ import { colors } from "../../assets/theme";
 
 export default function Detail({ route }) {
   const navigation = useNavigation();
+
+  // Ambil data dari screen sebelumnya
   const item = route?.params?.item;
 
-  const [liked, setLiked] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const scrollY = useRef(new Animated.Value(0)).current;
 
+  // Membatasi scroll hanya sampai 60 (biar animasi tidak berlebihan)
+  const diffClampY = Animated.diffClamp(scrollY, 0, 60);
+
+  // Animasi header naik ke atas (hilang saat scroll)
+  const headerY = diffClampY.interpolate({
+    inputRange: [0, 60],
+    outputRange: [0, -60],
+  });
+
+  // Animasi bottom bar turun (ikut menghilang)
+  const bottomBarY = diffClampY.interpolate({
+    inputRange: [0, 60],
+    outputRange: [0, 60],
+  });
+
+  // Jika tidak ada data, jangan render apa-apa
   if (!item) return null;
 
   return (
     <SafeAreaView style={styles.container}>
       
-      {/* HEADER */}
-      <View style={styles.header}>
+      <Animated.View
+        style={[styles.header, { transform: [{ translateY: headerY }] }]}
+      >
+        {/* Tombol back */}
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <ArrowLeft color={colors.grey(0.6)} size={24} />
         </TouchableOpacity>
 
+        {/* Icon kanan */}
         <View style={{ flexDirection: "row", gap: 20 }}>
           <Share2 color={colors.grey(0.6)} size={24} />
           <MoreVertical color={colors.grey(0.6)} size={24} />
         </View>
-      </View>
+      </Animated.View>
 
-      {/* CONTENT */}
-      <ScrollView
+      <Animated.ScrollView
         showsVerticalScrollIndicator={false}
+
+        // Menghubungkan scroll ke Animated value
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: true } // performa lebih smooth
+        )}
+
         contentContainerStyle={styles.scroll}
       >
+        {/* Gambar utama */}
         <Image source={{ uri: item.image }} style={styles.image} />
 
-        {/* META */}
+        {/* Meta data */}
         <View style={styles.meta}>
           <Text style={styles.category}>{item.category}</Text>
           <Text style={styles.date}>{item.date}</Text>
         </View>
 
-        {/* TITLE */}
+        {/* Judul */}
         <Text style={styles.title}>{item.title}</Text>
 
-        {/* CONTENT */}
+        {/* Isi konten */}
         <Text style={styles.content}>
           {item.content || "Konten belum tersedia"}
         </Text>
-      </ScrollView>
+      </Animated.ScrollView>
 
-      {/* BOTTOM BAR */}
-      <View style={styles.bottomBar}>
+      <Animated.View
+        style={[styles.bottomBar, { transform: [{ translateY: bottomBarY }] }]}
+      >
+        {/* Like */}
         <View style={styles.row}>
-          <TouchableOpacity onPress={() => setLiked(!liked)}>
-            <Heart
-              size={24}
-              color={liked ? "#2ECC71" : "#888"}
-              fill={liked ? "#2ECC71" : "none"}
-            />
-          </TouchableOpacity>
+          <Heart size={24} color="#888" />
           <Text style={styles.info}>{item.comment}</Text>
         </View>
 
+        {/* Comment */}
         <View style={styles.row}>
           <MessageCircle size={24} color="#888" />
           <Text style={styles.info}>{item.comment}</Text>
         </View>
 
-        <TouchableOpacity onPress={() => setSaved(!saved)}>
-          <Bookmark
-            size={24}
-            color={saved ? "#2ECC71" : "#888"}
-            fill={saved ? "#2ECC71" : "none"}
-          />
-        </TouchableOpacity>
-      </View>
+        {/* Bookmark */}
+        <Bookmark size={24} color="#888" />
+      </Animated.View>
 
     </SafeAreaView>
   );
 }
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#FFF",
   },
 
+  // Header absolute supaya bisa dianimasikan
   header: {
     position: "absolute",
     top: 30,
@@ -114,10 +135,11 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFF",
   },
 
+  // Container scroll
   scroll: {
-    paddingTop: 70,
+    paddingTop: 50, // kasih jarak dari header
     paddingHorizontal: 20,
-    paddingBottom: 80,
+    paddingBottom: 100, // supaya tidak ketutup bottom bar
   },
 
   image: {
@@ -159,6 +181,7 @@ const styles = StyleSheet.create({
     fontFamily: "Poppins-Regular",
   },
 
+  // Bottom bar fixed di bawah
   bottomBar: {
     position: "absolute",
     bottom: 0,
