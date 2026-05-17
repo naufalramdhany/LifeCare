@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+
 // Import komponen bawaan React Native
 import {
   View,
@@ -8,11 +9,15 @@ import {
   Pressable,
   ScrollView,
   StatusBar,
+  Alert,
+  ActivityIndicator,
 } from "react-native";
+
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ImagePlus, ArrowLeft } from "lucide-react-native";
+import { ArrowLeft } from "lucide-react-native";
 import { useNavigation } from "@react-navigation/native";
 import { colors } from "../../assets/theme";
+import axios from "axios";
 
 // Data kategori post
 const categoryData = [
@@ -28,15 +33,87 @@ const AddPost = () => {
   // Hook navigation
   const navigation = useNavigation();
 
-  // State untuk title
+  // State title
   const [title, setTitle] = useState("");
 
-  // State untuk description
-  const [description, setDescription] = useState("");
+  // State description
+  const [description, setDescription] =
+    useState("");
 
-  // State kategori yang dipilih
+  // State thumbnail URL
+  const [thumbnail, setThumbnail] =
+    useState("");
+
+  // State category
   const [selectedCategory, setSelectedCategory] =
     useState("Healthy");
+
+  // State loading
+  const [loading, setLoading] =
+    useState(false);
+
+  // Function publish article
+  const handlePublish = async () => {
+
+    // Validasi input
+    if (
+      !title ||
+      !description ||
+      !thumbnail
+    ) {
+      Alert.alert(
+        "Error",
+        "Semua field wajib diisi"
+      );
+      return;
+    }
+
+    try {
+
+      setLoading(true);
+
+      // POST API
+      await axios.post(
+        "https://6a01af0736fb6ad04de177e8.mockapi.io/articles",
+        {
+          title: title,
+          description: description,
+          category: selectedCategory,
+          image: thumbnail,
+          totalLikes: "0",
+          totalComments: "0",
+          createdAt: new Date().toISOString(),
+        }
+      );
+
+      setLoading(false);
+
+      Alert.alert(
+        "Success",
+        "Article berhasil dipublish"
+      );
+
+      // Reset form
+      setTitle("");
+      setDescription("");
+      setThumbnail("");
+      setSelectedCategory("Healthy");
+
+      // Kembali halaman sebelumnya
+      navigation.goBack();
+
+    } catch (error) {
+
+      setLoading(false);
+
+      console.log(error);
+
+      Alert.alert(
+        "Error",
+        "Gagal publish article"
+      );
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -50,33 +127,37 @@ const AddPost = () => {
 
         {/* Tombol kembali */}
         <Pressable onPress={() => navigation.goBack()}>
-          <ArrowLeft size={24} color={colors.black()} />
+          <ArrowLeft
+            size={24}
+            color={colors.black()}
+          />
         </Pressable>
 
-        {/* Judul halaman */}
+        {/* Title */}
         <Text style={styles.headerTitle}>
           Write New Post
         </Text>
 
-        {/* Spacer agar title tetap center */}
+        {/* Spacer */}
         <View style={{ width: 24 }} />
       </View>
 
-      {/* ScrollView agar halaman bisa discroll */}
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 40 }}
+        contentContainerStyle={{
+          paddingBottom: 40,
+        }}
       >
 
+        {/* TITLE */}
         <View style={styles.inputGroup}>
 
-          {/* Label input */}
-          <Text style={styles.label}>Title</Text>
+          <Text style={styles.label}>
+            Title
+          </Text>
 
-          {/* Card input */}
           <View style={styles.card}>
 
-            {/* Input judul */}
             <TextInput
               placeholder="Masukkan judul post"
               placeholderTextColor={colors.grey(0.5)}
@@ -87,15 +168,20 @@ const AddPost = () => {
           </View>
         </View>
 
+        {/* DESCRIPTION */}
         <View style={styles.inputGroup}>
 
-          {/* Label */}
-          <Text style={styles.label}>Description</Text>
+          <Text style={styles.label}>
+            Description
+          </Text>
 
-          {/* Card textarea */}
-          <View style={[styles.card, styles.descriptionCard]}>
+          <View
+            style={[
+              styles.card,
+              styles.descriptionCard,
+            ]}
+          >
 
-            {/* Textarea */}
             <TextInput
               placeholder="Tulis isi postingan..."
               placeholderTextColor={colors.grey(0.5)}
@@ -107,31 +193,26 @@ const AddPost = () => {
           </View>
         </View>
 
+        {/* CATEGORY */}
         <View style={styles.inputGroup}>
 
-          {/* Label */}
-          <Text style={styles.label}>Category</Text>
+          <Text style={styles.label}>
+            Category
+          </Text>
 
-          {/* Container kategori */}
           <View style={styles.categoryContainer}>
 
-            {/* Looping kategori */}
             {categoryData.map((item, index) => {
 
-              // Mengecek apakah kategori aktif
               const active =
                 item === selectedCategory;
 
               return (
                 <Pressable
                   key={index}
-
-                  // Saat ditekan kategori berubah
                   onPress={() =>
                     setSelectedCategory(item)
                   }
-
-                  // Style aktif & tidak aktif
                   style={[
                     styles.categoryItem,
                     active &&
@@ -139,7 +220,6 @@ const AddPost = () => {
                   ]}
                 >
 
-                  {/* Text kategori */}
                   <Text
                     style={[
                       styles.categoryText,
@@ -155,39 +235,60 @@ const AddPost = () => {
           </View>
         </View>
 
-        <Pressable style={styles.uploadBox}>
+        {/* THUMBNAIL URL */}
+        <View style={styles.inputGroup}>
 
-          {/* Icon upload */}
-          <ImagePlus
-            size={30}
-            color={colors.green()}
-          />
-
-          {/* Text upload */}
-          <Text style={styles.uploadText}>
-            Upload Thumbnail
+          <Text style={styles.label}>
+            Thumbnail URL
           </Text>
-        </Pressable>
 
-        <Pressable style={styles.button}>
+          <View style={styles.card}>
 
-          {/* Text button */}
+            <TextInput
+              placeholder="https://example.com/image.jpg"
+              placeholderTextColor={colors.grey(0.5)}
+              value={thumbnail}
+              onChangeText={setThumbnail}
+              style={styles.input}
+            />
+          </View>
+        </View>
+
+        {/* BUTTON */}
+        <Pressable
+          style={styles.button}
+          onPress={handlePublish}
+        >
+
           <Text style={styles.buttonText}>
-            Publish
+            {
+              loading
+                ? "Publishing..."
+                : "Publish"
+            }
           </Text>
         </Pressable>
 
       </ScrollView>
+
+      {/* Loading Overlay */}
+      {loading && (
+        <View style={styles.loadingOverlay}>
+          <ActivityIndicator
+            size="large"
+            color={colors.green()}
+          />
+        </View>
+      )}
+
     </SafeAreaView>
   );
 };
 
-// Export component
 export default AddPost;
 
 const styles = StyleSheet.create({
 
-  // Container utama
   container: {
     flex: 1,
     backgroundColor: colors.white(),
@@ -202,7 +303,6 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
 
-  // Text title header
   headerTitle: {
     fontSize: 18,
     fontFamily: "Poppins-Bold",
@@ -213,7 +313,6 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
 
-  // Label input
   label: {
     fontSize: 14,
     fontFamily: "Poppins-SemiBold",
@@ -221,43 +320,38 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
 
-  // Card input
   card: {
     backgroundColor: "#F7F8FA",
     borderRadius: 18,
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 5,
     borderWidth: 1,
     borderColor: colors.grey(0.2),
   },
 
-  // Input text
   input: {
     fontSize: 14,
     fontFamily: "Poppins-Regular",
     color: colors.black(),
   },
 
-  // Tinggi khusus textarea
   descriptionCard: {
     height: 180,
   },
 
-  // Style textarea
   textArea: {
     fontSize: 14,
     fontFamily: "Poppins-Regular",
     color: colors.black(),
     textAlignVertical: "top",
   },
- 
+
   categoryContainer: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 10,
   },
 
-  // Item kategori
   categoryItem: {
     paddingHorizontal: 16,
     paddingVertical: 10,
@@ -265,58 +359,42 @@ const styles = StyleSheet.create({
     backgroundColor: "#F1F3F5",
   },
 
-  // Style kategori aktif
   categoryItemActive: {
     backgroundColor: colors.green(),
   },
 
-  // Text kategori
   categoryText: {
     fontSize: 13,
     fontFamily: "Poppins-Medium",
     color: colors.grey(),
   },
 
-  // Text kategori aktif
   categoryTextActive: {
     color: colors.white(),
   },
 
-  uploadBox: {
-    height: 150,
-    borderWidth: 2,
-    borderStyle: "dashed",
-    borderColor: colors.green(),
-    borderRadius: 20,
-
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 12,
-
-    backgroundColor: "#F8FFFB",
-    marginTop: 10,
-  },
-
-  // Text upload
-  uploadText: {
-    fontSize: 14,
-    fontFamily: "Poppins-SemiBold",
-    color: colors.green(),
-  },
-
   button: {
     backgroundColor: colors.green(),
-    paddingVertical: 16,
+    paddingVertical: 12,
     borderRadius: 16,
     alignItems: "center",
-    marginTop: 24,
-    marginBottom: 30,
+    marginTop: 7,
   },
 
-  // Text button
   buttonText: {
     fontSize: 15,
     fontFamily: "Poppins-Bold",
     color: colors.white(),
+  },
+
+  loadingOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(0,0,0,0.2)",
+    justifyContent: "center",
+    alignItems: "center",
   },
 });

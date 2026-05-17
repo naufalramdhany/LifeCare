@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+
 import {
   View,
   Text,
@@ -11,18 +12,31 @@ import {
   Keyboard,
   TouchableWithoutFeedback,
   ScrollView,
+  StatusBar,
 } from "react-native";
+
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
+
+import {
+  Eye,
+  EyeOff,
+} from "lucide-react-native";
+
 import { colors } from "../../assets/theme";
-import { Eye, EyeOff } from "lucide-react-native";
 
 const Register = () => {
   const navigation = useNavigation();
 
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [fullName, setFullName] =
+    useState("");
+
+  const [email, setEmail] =
+    useState("");
+
+  const [password, setPassword] =
+    useState("");
+
   const [confirmPassword, setConfirmPassword] =
     useState("");
 
@@ -34,8 +48,11 @@ const Register = () => {
     setConfirmPasswordVisible,
   ] = useState(false);
 
-  const [loading, setLoading] = useState(false);
-  const [isDisabled, setIsDisabled] = useState(true);
+  const [loading, setLoading] =
+    useState(false);
+
+  const [isDisabled, setIsDisabled] =
+    useState(true);
 
   useEffect(() => {
     if (
@@ -48,7 +65,12 @@ const Register = () => {
     } else {
       setIsDisabled(true);
     }
-  }, [fullName, email, password, confirmPassword]);
+  }, [
+    fullName,
+    email,
+    password,
+    confirmPassword,
+  ]);
 
   const handleRegister = () => {
     setLoading(true);
@@ -60,180 +82,241 @@ const Register = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar
+        barStyle="dark-content"
+        backgroundColor="#F8FAF7"
+      />
+
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={
+          Platform.OS === "ios"
+            ? "padding"
+            : undefined
+        }
       >
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+        <TouchableWithoutFeedback
+          onPress={Keyboard.dismiss}
+        >
           <ScrollView
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.scroll}
+            contentContainerStyle={
+              styles.container
+            }
           >
+
+            {/* BACKGROUND */}
+            <View style={styles.circle1} />
+            <View style={styles.circle2} />
+            <View style={styles.circle3} />
+            <View style={styles.dot} />
+
             {/* HEADER */}
-            <View style={styles.headerContainer}>
+            <View>
+
+              {/* LOGO */}
+              <View style={styles.logoBox}>
+                <View style={styles.logoDot} />
+
+                <Text style={styles.logoText}>
+                  LifeCare
+                </Text>
+              </View>
+
+              {/* TITLE */}
               <Text style={styles.title}>
-                Create Account
+                Create{"\n"}Account ✨
               </Text>
 
               <Text style={styles.subtitle}>
-                Register and start your healthy life journey.
+                Start your healthy life
+                journey today.
               </Text>
-            </View>
 
-            {/* FORM */}
-            <View style={styles.form}>
+              {/* FORM */}
+              <View style={styles.form}>
 
-              {/* FULLNAME */}
-              <View>
-                <Text style={styles.label}>
-                  Full Name
-                </Text>
+                {/* FULLNAME */}
+                <View>
+                  <Text style={styles.label}>
+                    FULL NAME
+                  </Text>
 
-                <View style={styles.inputContainer}>
                   <TextInput
                     placeholder="Enter your full name"
-                    placeholderTextColor={colors.grey(0.5)}
+                    placeholderTextColor="#B6B6B6"
                     value={fullName}
                     onChangeText={setFullName}
-                    style={styles.input}
+                    style={styles.inputBox}
                   />
                 </View>
-              </View>
 
-              {/* EMAIL */}
-              <View>
-                <Text style={styles.label}>
-                  Email
-                </Text>
+                {/* EMAIL */}
+                <View>
+                  <Text style={styles.label}>
+                    EMAIL
+                  </Text>
 
-                <View style={styles.inputContainer}>
                   <TextInput
                     placeholder="Enter your email"
-                    placeholderTextColor={colors.grey(0.5)}
+                    placeholderTextColor="#B6B6B6"
                     value={email}
                     onChangeText={setEmail}
                     keyboardType="email-address"
-                    style={styles.input}
+                    style={styles.activeInput}
                   />
                 </View>
-              </View>
 
-              {/* PASSWORD */}
-              <View>
-                <Text style={styles.label}>
-                  Password
-                </Text>
+                {/* PASSWORD */}
+                <View>
+                  <Text style={styles.label}>
+                    PASSWORD
+                  </Text>
 
-                <View style={styles.passwordContainer}>
-                  <TextInput
-                    placeholder="Enter password"
-                    placeholderTextColor={colors.grey(0.5)}
-                    value={password}
-                    onChangeText={setPassword}
-                    secureTextEntry={!passwordVisible}
-                    style={[styles.input, { flex: 1 }]}
-                  />
-
-                  <TouchableOpacity
-                    onPress={() =>
-                      setPasswordVisible(!passwordVisible)
-                    }
+                  <View
+                    style={[
+                      styles.inputBoxStyle,
+                      styles.passwordBox,
+                    ]}
                   >
-                    {passwordVisible ? (
-                      <Eye
-                        size={20}
-                        color={colors.grey(0.7)}
-                      />
-                    ) : (
-                      <EyeOff
-                        size={20}
-                        color={colors.grey(0.7)}
-                      />
-                    )}
-                  </TouchableOpacity>
+                    <TextInput
+                      placeholder="Enter password"
+                      placeholderTextColor="#B6B6B6"
+                      value={password}
+                      onChangeText={setPassword}
+                      secureTextEntry={
+                        !passwordVisible
+                      }
+                      style={[
+                        styles.input,
+                        { flex: 1 },
+                      ]}
+                    />
+
+                    <TouchableOpacity
+                      onPress={() =>
+                        setPasswordVisible(
+                          !passwordVisible
+                        )
+                      }
+                    >
+                      {passwordVisible ? (
+                        <Eye
+                          size={18}
+                          color="#A8A8A8"
+                        />
+                      ) : (
+                        <EyeOff
+                          size={18}
+                          color="#A8A8A8"
+                        />
+                      )}
+                    </TouchableOpacity>
+                  </View>
                 </View>
-              </View>
 
-              {/* CONFIRM PASSWORD */}
-              <View>
-                <Text style={styles.label}>
-                  Confirm Password
-                </Text>
+                {/* CONFIRM PASSWORD */}
+                <View>
+                  <Text style={styles.label}>
+                    CONFIRM PASSWORD
+                  </Text>
 
-                <View style={styles.passwordContainer}>
-                  <TextInput
-                    placeholder="Re-enter password"
-                    placeholderTextColor={colors.grey(0.5)}
-                    value={confirmPassword}
-                    onChangeText={setConfirmPassword}
-                    secureTextEntry={
-                      !confirmPasswordVisible
-                    }
-                    style={[styles.input, { flex: 1 }]}
-                  />
-
-                  <TouchableOpacity
-                    onPress={() =>
-                      setConfirmPasswordVisible(
+                  <View
+                    style={[
+                      styles.inputBoxStyle,
+                      styles.passwordBox,
+                    ]}
+                  >
+                    <TextInput
+                      placeholder="Re-enter password"
+                      placeholderTextColor="#B6B6B6"
+                      value={confirmPassword}
+                      onChangeText={
+                        setConfirmPassword
+                      }
+                      secureTextEntry={
                         !confirmPasswordVisible
-                      )
-                    }
-                  >
-                    {confirmPasswordVisible ? (
-                      <Eye
-                        size={20}
-                        color={colors.grey(0.7)}
-                      />
-                    ) : (
-                      <EyeOff
-                        size={20}
-                        color={colors.grey(0.7)}
-                      />
-                    )}
-                  </TouchableOpacity>
+                      }
+                      style={[
+                        styles.input,
+                        { flex: 1 },
+                      ]}
+                    />
+
+                    <TouchableOpacity
+                      onPress={() =>
+                        setConfirmPasswordVisible(
+                          !confirmPasswordVisible
+                        )
+                      }
+                    >
+                      {confirmPasswordVisible ? (
+                        <Eye
+                          size={18}
+                          color="#A8A8A8"
+                        />
+                      ) : (
+                        <EyeOff
+                          size={18}
+                          color="#A8A8A8"
+                        />
+                      )}
+                    </TouchableOpacity>
+                  </View>
                 </View>
+
               </View>
             </View>
 
             {/* BUTTON */}
-            <TouchableOpacity
-              activeOpacity={0.8}
-              disabled={isDisabled}
-              onPress={handleRegister}
-              style={[
-                styles.button,
-                {
-                  opacity: isDisabled ? 0.5 : 1,
-                },
-              ]}
-            >
-              {loading ? (
-                <ActivityIndicator
-                  color={colors.white()}
-                />
-              ) : (
-                <Text style={styles.buttonText}>
-                  SIGN UP
-                </Text>
-              )}
-            </TouchableOpacity>
-
-            {/* LOGIN */}
-            <View style={styles.footer}>
-              <Text style={styles.footerText}>
-                Already have an account?
-              </Text>
+            <View>
 
               <TouchableOpacity
-                onPress={() =>
-                  navigation.navigate("Login")
-                }
+                disabled={isDisabled}
+                onPress={handleRegister}
+                style={[
+                  styles.button,
+                  {
+                    opacity:
+                      isDisabled ? 0.6 : 1,
+                  },
+                ]}
               >
-                <Text style={styles.loginText}>
-                  Log In
-                </Text>
+                {loading ? (
+                  <ActivityIndicator
+                    color={colors.white()}
+                  />
+                ) : (
+                  <Text
+                    style={styles.buttonText}
+                  >
+                    SIGN UP
+                  </Text>
+                )}
               </TouchableOpacity>
+
+              {/* FOOTER */}
+              <View style={styles.footer}>
+                <Text
+                  style={styles.footerText}
+                >
+                  Already have an account?
+                </Text>
+
+                <TouchableOpacity
+                  onPress={() =>
+                    navigation.navigate(
+                      "Login"
+                    )
+                  }
+                >
+                  <Text style={styles.login}>
+                    Log In
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
             </View>
 
           </ScrollView>
@@ -245,101 +328,203 @@ const Register = () => {
 
 export default Register;
 
+const GREEN = "#2F7D4E";
+
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
-    backgroundColor: colors.white(),
+    backgroundColor: "#F8FAF7",
   },
 
-  scroll: {
-    flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingVertical: 50,
+
+  container: {
+  flexGrow: 1,
+  paddingHorizontal: 24,
+  paddingTop: 20,
+  paddingBottom: 30,
+  backgroundColor: "#F8FAF7",
+},
+
+  // BACKGROUND
+  circle1: {
+    width: 190,
+    height: 190,
+    borderRadius: 999,
+    backgroundColor: "#DDEDDD",
+    position: "absolute",
+    top: -60,
+    left: -50,
   },
 
-  headerContainer: {
-    marginBottom: 20,
+  circle2: {
+    width: 110,
+    height: 110,
+    borderRadius: 999,
+    backgroundColor: "#A9CFB1",
+    position: "absolute",
+    top: 0,
+    right: 20,
+  },
+
+  circle3: {
+    width: 60,
+    height: 60,
+    borderRadius: 999,
+    backgroundColor: "#A9CFB1",
+    position: "absolute",
+    top: 90,
+    left: 70,
+  },
+
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 999,
+    backgroundColor: GREEN,
+    position: "absolute",
+    top: 145,
+    right: 65,
+  },
+
+  // LOGO
+  logoBox: {
+    backgroundColor: GREEN,
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 30,
+    gap: 6,
+    marginTop: 30,
+  },
+
+  logoDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 999,
+    backgroundColor: "#C6F0D1",
+  },
+
+  logoText: {
+    color: colors.white(),
+    fontSize: 11,
+    fontFamily: "Poppins-SemiBold",
   },
 
   title: {
-    fontSize: 20,
+    fontSize: 38,
+    lineHeight: 42,
     fontFamily: "Poppins-ExtraBold",
-    color: colors.green(),
+    color: "#102117",
+    marginTop: 18,
   },
 
   subtitle: {
-    fontSize: 14,
-    fontFamily: "Poppins-SemiBold",
-    color: colors.grey(0.7),
-    marginTop: 8,
+    fontSize: 13,
     lineHeight: 22,
+    fontFamily: "Poppins-Regular",
+    color: "#6E7B74",
+    marginTop: 10,
+    marginBottom: 28,
   },
 
   form: {
-    gap: 20,
+    gap: 18,
   },
 
   label: {
-    fontSize: 14,
-    fontFamily: "Poppins-SemiBold",
-    color: colors.black(),
+    fontSize: 12,
+    letterSpacing: 1,
     marginBottom: 8,
+    color: GREEN,
+    fontFamily: "Poppins-Bold",
   },
 
-  inputContainer: {
-    backgroundColor: "#F5F7FA",
-    borderRadius: 14,
-    paddingHorizontal: 16,
+  activeInput: {
     height: 56,
+    borderWidth: 1.5,
+    borderColor: GREEN,
+    borderRadius: 16,
+    backgroundColor: colors.white(),
+    paddingHorizontal: 16,
+
+    fontSize: 13,
+    color: colors.black(),
+    fontFamily: "Poppins-Regular",
+  },
+
+  inputBox: {
+    height: 56,
+    borderWidth: 1,
+    borderColor: "#D9DED9",
+    borderRadius: 16,
+    backgroundColor: colors.white(),
+    paddingHorizontal: 16,
+
+    fontSize: 13,
+    color: colors.black(),
+    fontFamily: "Poppins-Regular",
+  },
+
+  inputBoxStyle: {
+    height: 56,
+    borderWidth: 1,
+    borderColor: "#D9DED9",
+    borderRadius: 16,
+    backgroundColor: colors.white(),
+    paddingHorizontal: 16,
+
     justifyContent: "center",
   },
 
-  passwordContainer: {
-    backgroundColor: "#F5F7FA",
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    height: 56,
+  passwordBox: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 10,
   },
 
   input: {
-    fontSize: 14,
+    fontSize: 13,
     fontFamily: "Poppins-Regular",
     color: colors.black(),
+    paddingVertical: 0,
   },
 
   button: {
-    backgroundColor: colors.green(),
-    height: 56,
+    height: 58,
+    backgroundColor: GREEN,
     borderRadius: 16,
+
     justifyContent: "center",
     alignItems: "center",
+
     marginTop: 35,
   },
 
   buttonText: {
-    color: colors.white(),
     fontSize: 15,
     fontFamily: "Poppins-Bold",
+    color: colors.white(),
+    letterSpacing: 1,
   },
 
   footer: {
     flexDirection: "row",
     justifyContent: "center",
-    gap: 5,
     marginTop: 24,
+    gap: 5,
   },
 
   footerText: {
-    fontSize: 13,
+    fontSize: 12,
     fontFamily: "Poppins-Regular",
-    color: colors.grey(0.7),
+    color: "#7C7C7C",
   },
 
-  loginText: {
-    fontSize: 13,
+  login: {
+    fontSize: 12,
     fontFamily: "Poppins-Bold",
-    color: colors.green(),
+    color: GREEN,
   },
 });

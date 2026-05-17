@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+
 import {
   View,
   Text,
@@ -60,7 +61,7 @@ const Login = () => {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar
         barStyle="dark-content"
-        backgroundColor={colors.white()}
+        backgroundColor="#F8FAF7"
       />
 
       <TouchableWithoutFeedback
@@ -68,15 +69,32 @@ const Login = () => {
       >
         <View style={styles.container}>
 
+          {/* BACKGROUND */}
+          <View style={styles.circle1} />
+          <View style={styles.circle2} />
+          <View style={styles.circle3} />
+          <View style={styles.dot} />
+
           {/* HEADER */}
           <View>
+
+            {/* LOGO */}
+            <View style={styles.logoBox}>
+              <View style={styles.logoDot} />
+
+              <Text style={styles.logoText}>
+                LifeCare
+              </Text>
+            </View>
+
+            {/* TITLE */}
             <Text style={styles.title}>
-              Welcome Back
+              Welcome{"\n"}Back 👋
             </Text>
 
             <Text style={styles.subtitle}>
-              Login to continue using
-              LifeCare.
+              Login to continue your healthy
+              life journey.
             </Text>
 
             {/* FORM */}
@@ -85,25 +103,23 @@ const Login = () => {
               {/* EMAIL */}
               <View>
                 <Text style={styles.label}>
-                  Email
+                  EMAIL
                 </Text>
 
-                <View style={styles.inputBox}>
-                  <TextInput
-                    placeholder="Enter your email"
-                    placeholderTextColor={colors.grey(0.5)}
-                    value={email}
-                    onChangeText={setEmail}
-                    keyboardType="email-address"
-                    style={styles.input}
-                  />
-                </View>
+                <TextInput
+                  placeholder="john@email.com"
+                  placeholderTextColor="#B6B6B6"
+                  value={email}
+                  onChangeText={setEmail}
+                  keyboardType="email-address"
+                  style={styles.activeInput}
+                />
               </View>
 
               {/* PASSWORD */}
               <View>
                 <Text style={styles.label}>
-                  Password
+                  PASSWORD
                 </Text>
 
                 <View
@@ -113,8 +129,8 @@ const Login = () => {
                   ]}
                 >
                   <TextInput
-                    placeholder="Enter password"
-                    placeholderTextColor={colors.grey(0.5)}
+                    placeholder="••••••••"
+                    placeholderTextColor="#B6B6B6"
                     value={password}
                     onChangeText={setPassword}
                     secureTextEntry={
@@ -135,24 +151,31 @@ const Login = () => {
                   >
                     {passwordVisible ? (
                       <Eye
-                        size={20}
-                        color={colors.grey(0.6)}
+                        size={18}
+                        color="#A8A8A8"
                       />
                     ) : (
                       <EyeOff
-                        size={20}
-                        color={colors.grey(0.6)}
+                        size={18}
+                        color="#A8A8A8"
                       />
                     )}
                   </TouchableOpacity>
                 </View>
               </View>
 
+              {/* FORGOT */}
+              <TouchableOpacity>
+                <Text style={styles.forgot}>
+                  Forgot password?
+                </Text>
+              </TouchableOpacity>
+
             </View>
           </View>
 
           {/* BUTTON */}
-          <View>
+          <View style={{ marginTop: 20 }}>
 
             <TouchableOpacity
               disabled={isLoginDisabled}
@@ -176,6 +199,7 @@ const Login = () => {
               )}
             </TouchableOpacity>
 
+            {/* FOOTER */}
             <View style={styles.footer}>
               <Text style={styles.footerText}>
                 Don’t have an account?
@@ -204,51 +228,140 @@ const Login = () => {
 
 export default Login;
 
+const GREEN = "#2F7D4E";
+
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.white(),
+    backgroundColor: "#F8FAF7",
   },
 
   container: {
     flex: 1,
     paddingHorizontal: 24,
     paddingVertical: 50,
-    justifyContent: "space-between",
-    backgroundColor: colors.white(),
+    justifyContent: "flex-start",
+    backgroundColor: "#F8FAF7",
+  },
+
+  // BACKGROUND
+  circle1: {
+    width: 190,
+    height: 190,
+    borderRadius: 999,
+    backgroundColor: "#DDEDDD",
+    position: "absolute",
+    top: -60,
+    left: -50,
+  },
+
+  circle2: {
+    width: 110,
+    height: 110,
+    borderRadius: 999,
+    backgroundColor: "#A9CFB1",
+    position: "absolute",
+    top: 0,
+    right: 20,
+  },
+
+  circle3: {
+    width: 60,
+    height: 60,
+    borderRadius: 999,
+    backgroundColor: "#A9CFB1",
+    position: "absolute",
+    top: 90,
+    left: 70,
+  },
+
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 999,
+    backgroundColor: GREEN,
+    position: "absolute",
+    top: 145,
+    right: 65,
+  },
+
+  // LOGO
+  logoBox: {
+    backgroundColor: GREEN,
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 30,
+    gap: 6,
+    marginTop: 50,
+  },
+
+  logoDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 999,
+    backgroundColor: "#C6F0D1",
+  },
+
+  logoText: {
+    color: colors.white(),
+    fontSize: 11,
+    fontFamily: "Poppins-SemiBold",
   },
 
   title: {
-    fontSize: 20,
+    fontSize: 38,
+    lineHeight: 42,
     fontFamily: "Poppins-ExtraBold",
-    color: colors.green(),
+    color: "#102117",
+    marginTop: 18,
   },
 
   subtitle: {
-    fontSize: 14,
-    fontFamily: "Poppins-SemiBold",
-    color: colors.grey(0.7),
-    marginBottom: 30,
+    fontSize: 13,
+    lineHeight: 22,
+    fontFamily: "Poppins-Regular",
+    color: "#6E7B74",
+    marginTop: 10,
+    marginBottom: 28,
   },
 
   form: {
-    gap: 20,
+    gap: 18,
   },
 
   label: {
-    fontSize: 14,
-    fontFamily: "Poppins-SemiBold",
-    color: colors.black(),
+    fontSize: 12,
+    letterSpacing: 1,
     marginBottom: 8,
+    color: GREEN,
+    fontFamily: "Poppins-Bold",
+  },
+
+  activeInput: {
+    height: 56,
+    borderWidth: 1.5,
+    borderColor: GREEN,
+    borderRadius: 16,
+    backgroundColor: colors.white(),
+    paddingHorizontal: 16,
+
+    fontSize: 13,
+    color: colors.black(),
+    fontFamily: "Poppins-Regular",
   },
 
   inputBox: {
     height: 56,
-    backgroundColor: "#F5F7FA",
+    borderWidth: 1,
+    borderColor: "#D9DED9",
     borderRadius: 16,
+    backgroundColor: colors.white(),
+    paddingHorizontal: 16,
 
     justifyContent: "center",
-    paddingHorizontal: 16,
   },
 
   passwordBox: {
@@ -258,15 +371,22 @@ const styles = StyleSheet.create({
   },
 
   input: {
-    fontSize: 14,
+    fontSize: 13,
     fontFamily: "Poppins-Regular",
     color: colors.black(),
     paddingVertical: 0,
   },
 
+  forgot: {
+    alignSelf: "flex-end",
+    fontSize: 12,
+    color: GREEN,
+    fontFamily: "Poppins-SemiBold",
+  },
+
   button: {
-    height: 56,
-    backgroundColor: colors.green(),
+    height: 58,
+    backgroundColor: GREEN,
     borderRadius: 16,
 
     justifyContent: "center",
@@ -277,24 +397,25 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: "Poppins-Bold",
     color: colors.white(),
+    letterSpacing: 1,
   },
 
   footer: {
     flexDirection: "row",
     justifyContent: "center",
-    marginTop: 22,
+    marginTop: 24,
     gap: 5,
   },
 
   footerText: {
-    fontSize: 13,
+    fontSize: 12,
     fontFamily: "Poppins-Regular",
-    color: colors.grey(0.7),
+    color: "#7C7C7C",
   },
 
   signup: {
-    fontSize: 13,
-    fontFamily: "Poppins-SemiBold",
-    color: colors.green(),
+    fontSize: 12,
+    fontFamily: "Poppins-Bold",
+    color: GREEN,
   },
 });
