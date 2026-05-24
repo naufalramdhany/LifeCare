@@ -1,306 +1,358 @@
 import React, { useState } from "react";
-
-// Import komponen bawaan React Native
 import {
   View,
   Text,
   TextInput,
   StyleSheet,
-  Pressable,
   ScrollView,
-  StatusBar,
-  Alert,
   ActivityIndicator,
+  TouchableOpacity,
+  Alert,
+  StatusBar,
+  Image,
 } from "react-native";
 
+import {
+  ArrowLeft,
+  Plus,
+  ImagePlus,
+  Camera,
+} from "lucide-react-native";
+
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowLeft } from "lucide-react-native";
 import { useNavigation } from "@react-navigation/native";
 import { colors } from "../../assets/theme";
-import axios from "axios";
+import { supabase } from "../libs/supabase";
+import * as ImagePicker from "expo-image-picker";
+import * as ImageManipulator from "expo-image-manipulator";
 
-// Data kategori post
-const categoryData = [
-  "Healthy",
-  "Fitness",
-  "Nutrition",
-  "Lifestyle",
-  "Mental Health",
-];
-
-const AddPost = () => {
-
-  // Hook navigation
+const AddBlogForm = () => {
   const navigation = useNavigation();
 
-  // State title
-  const [title, setTitle] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [image, setImage] = useState(null);
 
-  // State description
-  const [description, setDescription] =
-    useState("");
+  const dataCategory = [
+    { id: 1, name: "Healthy" },
+    { id: 2, name: "Fitness" },
+    { id: 3, name: "Nutrition" },
+    { id: 4, name: "Lifestyle" },
+    { id: 5, name: "Mental Health" },
+  ];
 
-  // State thumbnail URL
-  const [thumbnail, setThumbnail] =
-    useState("");
+  const [blogData, setBlogData] = useState({
+    title: "",
+    content: "",
+    category: {},
+  });
 
-  // State category
-  const [selectedCategory, setSelectedCategory] =
-    useState("Healthy");
+  const handleChange = (key, value) => {
+    setBlogData({
+      ...blogData,
+      [key]: value,
+    });
+  };
 
-  // State loading
-  const [loading, setLoading] =
-    useState(false);
+  // PICK IMAGE
+  const handleImagePick = async () => {
+    const permissionResult =
+      await ImagePicker.requestMediaLibraryPermissionsAsync();
 
-  // Function publish article
-  const handlePublish = async () => {
+    if (!permissionResult.granted) {
+      Alert.alert("Permission Required", "Izinkan akses galeri");
+      return;
+    }
 
-    // Validasi input
+    let result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [16, 9],
+      quality: 0.7,
+    });
+
+    if (!result.canceled) {
+      const manipulatedResult =
+        await ImageManipulator.manipulateAsync(
+          result.assets[0].uri,
+          [{ resize: { width: 1280, height: 720 } }],
+          {
+            compress: 0.7,
+            format: ImageManipulator.SaveFormat.JPEG,
+          }
+        );
+
+      setImage(manipulatedResult.uri);
+    }
+  };
+
+  // CAMERA
+  const openCamera = async () => {
+    const permissionResult =
+      await ImagePicker.requestCameraPermissionsAsync();
+
+    if (!permissionResult.granted) {
+      Alert.alert("Permission Required", "Izinkan akses kamera");
+      return;
+    }
+
+    let result = await ImagePicker.launchCameraAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [16, 9],
+      quality: 0.7,
+    });
+
+    if (!result.canceled) {
+      const manipulatedResult =
+        await ImageManipulator.manipulateAsync(
+          result.assets[0].uri,
+          [{ resize: { width: 1280, height: 720 } }],
+          {
+            compress: 0.7,
+            format: ImageManipulator.SaveFormat.JPEG,
+          }
+        );
+
+      setImage(manipulatedResult.uri);
+    }
+  };
+
+  // UPLOAD
+  const handleUpload = async () => {
     if (
-      !title ||
-      !description ||
-      !thumbnail
+      !blogData.title ||
+      !blogData.content ||
+      !blogData.category.name ||
+      !image
     ) {
-      Alert.alert(
-        "Error",
-        "Semua field wajib diisi"
-      );
+      Alert.alert("Error", "Semua field wajib diisi");
       return;
     }
 
     try {
-
       setLoading(true);
 
-      // POST API
-      await axios.post(
-        "https://6a01af0736fb6ad04de177e8.mockapi.io/articles",
+      let filename = image.substring(image.lastIndexOf("/") + 1);
+      const extension = filename.split(".").pop();
+      const name = filename.split(".").slice(0, -1).join(".");
+
+      filename = `${name}_${Date.now()}.${extension}`;
+
+      const fileImage = await fetch(image);
+      const arrayBuffer = await fileImage.arrayBuffer();
+
+      const { error: uploadError } = await supabase.storage
+        .from("lifecare")
+        .upload(filename, arrayBuffer, {
+          contentType: "image/jpeg",
+          upsert: true,
+        });
+
+      if (uploadError) {
+        Alert.alert("Error", uploadError.message);
+        setLoading(false);
+        return;
+      }
+
+      const {
+        data: { publicUrl },
+      } = await supabase.storage
+        .from("lifecare")
+        .getPublicUrl(filename);
+
+      const { error: insertError } = await supabase.from("blogs").insert([
         {
-          title: title,
-          description: description,
-          category: selectedCategory,
-          image: thumbnail,
-          totalLikes: "0",
-          totalComments: "0",
-          createdAt: new Date().toISOString(),
-        }
-      );
+          title: blogData.title,
+          category: blogData.category.name,
+          image: publicUrl,
+          content: blogData.content,
+          totalLikes: 0,
+          totalComments: 0,
+          createdAt: new Date(),
+        },
+      ]);
+
+      if (insertError) {
+        Alert.alert("Error", insertError.message);
+        setLoading(false);
+        return;
+      }
 
       setLoading(false);
-
-      Alert.alert(
-        "Success",
-        "Article berhasil dipublish"
-      );
-
-      // Reset form
-      setTitle("");
-      setDescription("");
-      setThumbnail("");
-      setSelectedCategory("Healthy");
-
-      // Kembali halaman sebelumnya
+      Alert.alert("Success", "Blog berhasil dibuat");
       navigation.goBack();
-
     } catch (error) {
-
-      setLoading(false);
-
       console.log(error);
-
-      Alert.alert(
-        "Error",
-        "Gagal publish article"
-      );
+      Alert.alert("Error", error.message);
+      setLoading(false);
     }
   };
 
   return (
     <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.white()} />
 
-      <StatusBar
-        barStyle="dark-content"
-        backgroundColor={colors.white()}
-      />
-
+      {/* HEADER */}
       <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()}>
+          <ArrowLeft color={colors.black()} size={24} />
+        </TouchableOpacity>
 
-        {/* Tombol kembali */}
-        <Pressable onPress={() => navigation.goBack()}>
-          <ArrowLeft
-            size={24}
-            color={colors.black()}
-          />
-        </Pressable>
-
-        {/* Title */}
-        <Text style={styles.headerTitle}>
-          Write New Post
-        </Text>
-
-        {/* Spacer */}
+        <Text style={styles.headerTitle}>Add Blog</Text>
         <View style={{ width: 24 }} />
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingBottom: 40,
+          padding: 20,
+          gap: 16,
+          paddingBottom: 120,
         }}
       >
-
         {/* TITLE */}
-        <View style={styles.inputGroup}>
-
-          <Text style={styles.label}>
-            Title
-          </Text>
-
-          <View style={styles.card}>
-
-            <TextInput
-              placeholder="Masukkan judul post"
-              placeholderTextColor={colors.grey(0.5)}
-              value={title}
-              onChangeText={setTitle}
-              style={styles.input}
-            />
-          </View>
+        <Text style={styles.label}>Title</Text>
+        <View style={styles.card}>
+          <TextInput
+            placeholder="Input title"
+            value={blogData.title}
+            onChangeText={(text) => handleChange("title", text)}
+            placeholderTextColor={colors.grey(0.5)}
+            style={styles.input}
+          />
         </View>
 
-        {/* DESCRIPTION */}
-        <View style={styles.inputGroup}>
-
-          <Text style={styles.label}>
-            Description
-          </Text>
-
-          <View
-            style={[
-              styles.card,
-              styles.descriptionCard,
-            ]}
-          >
-
-            <TextInput
-              placeholder="Tulis isi postingan..."
-              placeholderTextColor={colors.grey(0.5)}
-              value={description}
-              onChangeText={setDescription}
-              multiline
-              style={styles.textArea}
-            />
-          </View>
+        {/* CONTENT */}
+        <Text style={styles.label}>Content</Text>
+        <View style={styles.card}>
+          <TextInput
+            placeholder="Write content..."
+            value={blogData.content}
+            onChangeText={(text) => handleChange("content", text)}
+            placeholderTextColor={colors.grey(0.5)}
+            multiline
+            textAlignVertical="top"
+            style={styles.textarea}
+          />
         </View>
 
         {/* CATEGORY */}
-        <View style={styles.inputGroup}>
-
-          <Text style={styles.label}>
-            Category
-          </Text>
-
+        <Text style={styles.label}>Category</Text>
+        <View style={styles.card}>
           <View style={styles.categoryContainer}>
-
-            {categoryData.map((item, index) => {
-
-              const active =
-                item === selectedCategory;
+            {dataCategory.map((item, index) => {
+              const active = item.id === blogData.category.id;
 
               return (
-                <Pressable
+                <TouchableOpacity
                   key={index}
                   onPress={() =>
-                    setSelectedCategory(item)
+                    handleChange("category", {
+                      id: item.id,
+                      name: item.name,
+                    })
                   }
                   style={[
                     styles.categoryItem,
-                    active &&
-                      styles.categoryItemActive,
+                    {
+                      backgroundColor: active
+                        ? colors.green()
+                        : "#F3F3F3",
+                    },
                   ]}
                 >
-
                   <Text
-                    style={[
-                      styles.categoryText,
-                      active &&
-                        styles.categoryTextActive,
-                    ]}
+                    style={{
+                      color: active ? "#FFF" : "#111",
+                      fontFamily: "Poppins-Medium",
+                      fontSize: 12,
+                    }}
                   >
-                    {item}
+                    {item.name}
                   </Text>
-                </Pressable>
+                </TouchableOpacity>
               );
             })}
           </View>
         </View>
 
-        {/* THUMBNAIL URL */}
-        <View style={styles.inputGroup}>
+        {/* IMAGE */}
+        {image ? (
+          <View style={{ position: "relative" }}>
+            <Image source={{ uri: image }} style={styles.image} />
 
-          <Text style={styles.label}>
-            Thumbnail URL
-          </Text>
-
-          <View style={styles.card}>
-
-            <TextInput
-              placeholder="https://example.com/image.jpg"
-              placeholderTextColor={colors.grey(0.5)}
-              value={thumbnail}
-              onChangeText={setThumbnail}
-              style={styles.input}
-            />
+            <TouchableOpacity
+              style={styles.removeButton}
+              onPress={() => setImage(null)}
+            >
+              <Plus
+                size={18}
+                color="#FFF"
+                style={{ transform: [{ rotate: "45deg" }] }}
+              />
+            </TouchableOpacity>
           </View>
-        </View>
+        ) : (
+          <TouchableOpacity
+            style={styles.uploadBox}
+            onPress={handleImagePick}
+          >
+            <ImagePlus size={38} color={colors.green()} />
+            <Text style={styles.uploadText}>Upload Thumbnail</Text>
+          </TouchableOpacity>
+        )}
 
         {/* BUTTON */}
-        <Pressable
-          style={styles.button}
-          onPress={handlePublish}
-        >
+        <View style={{ gap: 12 }}>
+          <TouchableOpacity
+            style={styles.secondaryButton}
+            onPress={handleImagePick}
+          >
+            <ImagePlus size={18} color={colors.green()} />
+            <Text style={styles.secondaryText}>Gallery</Text>
+          </TouchableOpacity>
 
-          <Text style={styles.buttonText}>
-            {
-              loading
-                ? "Publishing..."
-                : "Publish"
-            }
-          </Text>
-        </Pressable>
-
+          <TouchableOpacity
+            style={styles.secondaryButton}
+            onPress={openCamera}
+          >
+            <Camera size={18} color={colors.green()} />
+            <Text style={styles.secondaryText}>Camera</Text>
+          </TouchableOpacity>
+        </View>
       </ScrollView>
 
-      {/* Loading Overlay */}
+      {/* BOTTOM BUTTON */}
+      <View style={styles.bottomContainer}>
+        <TouchableOpacity style={styles.button} onPress={handleUpload}>
+          <Text style={styles.buttonText}>Publish Blog</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* LOADING */}
       {loading && (
         <View style={styles.loadingOverlay}>
-          <ActivityIndicator
-            size="large"
-            color={colors.green()}
-          />
+          <ActivityIndicator size="large" color={colors.green()} />
         </View>
       )}
-
     </SafeAreaView>
   );
 };
 
-export default AddPost;
+export default AddBlogForm;
 
 const styles = StyleSheet.create({
-
-  container: {
-    flex: 1,
-    backgroundColor: colors.white(),
-    paddingHorizontal: 24,
-  },
+  container: { flex: 1, backgroundColor: "#F8F8F8" },
 
   header: {
-    height: 25,
+    height: 60,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 15,
+    paddingHorizontal: 20,
+    backgroundColor: "#FFF",
+    borderBottomWidth: 1,
+    borderBottomColor: "#EEE",
   },
 
   headerTitle: {
@@ -309,41 +361,34 @@ const styles = StyleSheet.create({
     color: colors.green(),
   },
 
-  inputGroup: {
-    marginBottom: 18,
+  card: {
+    backgroundColor: "#FFF",
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "#EEE",
   },
 
   label: {
-    fontSize: 14,
-    fontFamily: "Poppins-SemiBold",
-    color: colors.green(),
-    marginBottom: 10,
-  },
-
-  card: {
-    backgroundColor: "#F7F8FA",
-    borderRadius: 18,
-    paddingHorizontal: 16,
-    paddingVertical: 5,
-    borderWidth: 1,
-    borderColor: colors.grey(0.2),
+    fontSize: 13,
+    marginBottom: 8,
+    marginTop: 6,
+    color: colors.grey(0.6),
+    fontFamily: "Poppins-Medium",
   },
 
   input: {
-    fontSize: 14,
-    fontFamily: "Poppins-Regular",
-    color: colors.black(),
+    fontSize: 15,
+    color: "#111",
+    fontFamily: "Poppins-SemiBold",
   },
 
-  descriptionCard: {
-    height: 180,
-  },
-
-  textArea: {
+  textarea: {
+    minHeight: 150,
     fontSize: 14,
+    lineHeight: 22,
+    color: "#111",
     fontFamily: "Poppins-Regular",
-    color: colors.black(),
-    textAlignVertical: "top",
   },
 
   categoryContainer: {
@@ -355,36 +400,85 @@ const styles = StyleSheet.create({
   categoryItem: {
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 30,
-    backgroundColor: "#F1F3F5",
+    borderRadius: 50,
   },
 
-  categoryItemActive: {
-    backgroundColor: colors.green(),
+  uploadBox: {
+    height: 200,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: colors.green(),
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#FFF",
+    gap: 10,
   },
 
-  categoryText: {
-    fontSize: 13,
-    fontFamily: "Poppins-Medium",
-    color: colors.grey(),
+  uploadText: {
+    fontSize: 14,
+    color: colors.green(),
+    fontFamily: "Poppins-SemiBold",
   },
 
-  categoryTextActive: {
-    color: colors.white(),
+  image: {
+    width: "100%",
+    height: 200,
+    borderRadius: 18,
+  },
+
+  removeButton: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    width: 30,
+    height: 30,
+    borderRadius: 50,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  secondaryButton: {
+    backgroundColor: "#FFF",
+    borderRadius: 14,
+    paddingVertical: 14,
+    justifyContent: "center",
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 8,
+    borderWidth: 1,
+    borderColor: "#EEE",
+  },
+
+  secondaryText: {
+    color: colors.green(),
+    fontSize: 14,
+    fontFamily: "Poppins-SemiBold",
+  },
+
+  bottomContainer: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 20,
+    backgroundColor: "#FFF",
+    borderTopWidth: 1,
+    borderTopColor: "#EEE",
   },
 
   button: {
     backgroundColor: colors.green(),
-    paddingVertical: 12,
+    paddingVertical: 16,
     borderRadius: 16,
     alignItems: "center",
-    marginTop: 7,
   },
 
   buttonText: {
+    color: "#FFF",
     fontSize: 15,
-    fontFamily: "Poppins-Bold",
-    color: colors.white(),
+    fontFamily: "Poppins-SemiBold",
   },
 
   loadingOverlay: {

@@ -21,6 +21,11 @@ import {
 } from "lucide-react-native";
 
 import { colors } from "../../assets/theme";
+import AsyncStorage
+from "@react-native-async-storage/async-storage";
+
+import { supabase }
+from "../libs/supabase";
 
 const Login = () => {
   const navigation = useNavigation();
@@ -48,14 +53,58 @@ const Login = () => {
     }
   }, [email, password]);
 
-  const handleLogin = () => {
-    setLoading(true);
+  const handleLogin = async () => {
 
-    setTimeout(() => {
-      setLoading(false);
-      navigation.replace("MainApp");
-    }, 1500);
-  };
+  setLoading(true);
+
+  try {
+
+    const { data, error } =
+      await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+    if (error) {
+
+      Alert.alert(
+        "Error",
+        "Email atau Password salah"
+      );
+
+      return;
+    }
+
+    const currentTime =
+      new Date().getTime();
+
+    await AsyncStorage.setItem(
+      "userData",
+
+      JSON.stringify({
+        token:
+          data.session.access_token,
+
+        expires:
+          currentTime +
+          data.session.expires_in * 1000,
+      })
+    );
+
+    setLoading(false);
+
+    navigation.navigate("MainApp");
+
+  } catch (error) {
+
+    setLoading(false);
+
+    Alert.alert(
+      "Error",
+      error.message
+    );
+  }
+};
 
   return (
     <SafeAreaView style={styles.safeArea}>

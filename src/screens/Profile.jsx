@@ -1,7 +1,4 @@
-import React, {
-  useState,
-  useCallback,
-} from "react";
+import React, { useState, useCallback } from "react";
 
 import {
   StyleSheet,
@@ -12,156 +9,147 @@ import {
   ScrollView,
   ActivityIndicator,
   RefreshControl,
+  Alert,
+  Modal,
 } from "react-native";
 
-import { SafeAreaView }
-from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { LogOut, Plus } from "lucide-react-native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
 
-import {
-  Settings,
-  Plus,
-} from "lucide-react-native";
-
-import {
-  useNavigation,
-  useFocusEffect,
-} from "@react-navigation/native";
-
-import colors
-from "../../assets/theme/colors";
-
-import axios from "axios";
-
-// PROFILE DATA
-import { profile }
-from "../data/profile";
-
-// UTILS
-import { formatDate }
-from "../utils/formatDate";
+import colors from "../../assets/theme/colors";
+import { formatDate } from "../utils/formatDate";
+import { supabase } from "../libs/supabase";
 
 export default function Profile() {
+  const navigation = useNavigation();
 
-  const navigation =
-    useNavigation();
+  const [profileData, setProfileData] = useState(null);
+  const [articles, setArticles] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const [articles, setArticles] =
-    useState([]);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
 
-  const [loading, setLoading] =
-    useState(true);
+  // ================= PROFILE =================
+  const getDataProfile = async () => {
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
-  const [refreshing,
-    setRefreshing] =
-    useState(false);
+      if (user) {
+        const { data, error } = await supabase
+          .from("users")
+          .select("*")
+          .eq("id", user.id)
+          .single();
 
-  // GET ARTICLES
-  const getArticles =
-    async () => {
+        if (error) throw error;
 
-      try {
-
-        const response =
-          await axios.get(
-            "https://6a01af0736fb6ad04de177e8.mockapi.io/articles"
-          );
-
-        // terbaru di atas
-        setArticles(
-          response.data.reverse()
-        );
-
-        setLoading(false);
-
-      } catch (error) {
-
-        console.log(error);
-
-        setLoading(false);
+        setProfileData(data);
       }
-    };
+    } catch (error) {
+      console.log(error);
+    }
+  };
 
-  // REFRESH
-  const onRefresh =
-    useCallback(() => {
+  // ================= ARTICLES =================
+  const getArticles = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("blogs")
+        .select("*");
 
-      setRefreshing(true);
+      if (error) throw error;
 
-      setTimeout(() => {
+      setArticles(data.reverse());
+      setLoading(false);
+    } catch (error) {
+      console.log(error);
+      setLoading(false);
+    }
+  };
 
-        getArticles();
+  // ================= REFRESH =================
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
 
-        setRefreshing(false);
+    setTimeout(() => {
+      getArticles();
+      getDataProfile();
+      setRefreshing(false);
+    }, 1000);
+  }, []);
 
-      }, 1200);
-
-    }, []);
-
-  // AUTO REFRESH
+  // ================= FOCUS =================
   useFocusEffect(
     useCallback(() => {
       getArticles();
+      getDataProfile();
     }, [])
   );
 
-  return (
-    <SafeAreaView
-      style={styles.container}
-    >
+  // ================= LOGOUT =================
+  const handleLogout = async () => {
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
 
+      setShowLogoutModal(false);
+
+      navigation.reset({
+        index: 0,
+        routes: [{ name: "Login" }],
+      });
+    } catch (error) {
+      console.log(error);
+      Alert.alert("Error", "Gagal logout");
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
       {/* HEADER */}
-      <Text style={styles.header}>
-        Profile
-      </Text>
+      <Text style={styles.header}>Profile</Text>
 
       {/* PROFILE CARD */}
       <View style={styles.card}>
-
         <View style={styles.row}>
-
           <Image
             source={{
-              uri: profile.image,
+              uri:
+                profileData?.photo_url ||
+                "https://picsum.photos/200",
             }}
             style={styles.avatar}
           />
 
           <View style={{ flex: 1 }}>
-
             <Text style={styles.name}>
-              {profile.name}
+              {profileData?.full_name || "User"}
             </Text>
 
             <Text style={styles.email}>
-              {profile.email}
+              {profileData?.email || "-"}
             </Text>
-
           </View>
 
-          <Settings
-            size={20}
-            color="#0F0F0F"
-          />
-
+          <TouchableOpacity
+            onPress={() => setShowLogoutModal(true)}
+          >
+            <LogOut size={22} color="red" />
+          </TouchableOpacity>
         </View>
-
       </View>
 
-      {/* TITLE */}
-      <Text style={styles.section}>
-        My Articles
-      </Text>
+      {/* SECTION */}
+      <Text style={styles.section}>My Blogs</Text>
 
       {/* LIST */}
       <ScrollView
-        showsVerticalScrollIndicator={
-          false
-        }
-
-        contentContainerStyle={{
-          paddingBottom: 120,
-        }}
-
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 20 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -169,326 +157,257 @@ export default function Profile() {
           />
         }
       >
-
         <View style={styles.articleContainer}>
-
           {loading ? (
-
-            <ActivityIndicator
-              size="large"
-              color={colors.green()}
-            />
-
+            <ActivityIndicator size="large" color={colors.green()} />
           ) : (
+            articles.map((item, index) => (
+              <TouchableOpacity
+                key={index}
+                style={styles.articleCard}
+                onPress={() =>
+                  navigation.navigate("Detail", { item })
+                }
+              >
+                <Image
+                  source={{
+                    uri: item.image || "https://picsum.photos/300/300",
+                  }}
+                  style={styles.articleImage}
+                />
 
-            articles.map(
-              (item, index) => (
+                <View style={styles.articleContent}>
+                  <Text style={styles.category}>
+                    {item.category}
+                  </Text>
 
-                <TouchableOpacity
-                  key={index}
+                  <Text numberOfLines={2} style={styles.articleTitle}>
+                    {item.title}
+                  </Text>
 
-                  activeOpacity={0.8}
-
-                  style={styles.articleCard}
-
-                  onPress={() =>
-                    navigation.navigate(
-                      "Detail",
-                      { item }
-                    )
-                  }
-                >
-
-                  {/* IMAGE LEFT */}
-                  <Image
-                    source={{
-                      uri:
-                        item.image &&
-                        item.image.startsWith(
-                          "http"
-                        )
-                          ? item.image
-                          : "https://picsum.photos/300/300",
-                    }}
-
-                    resizeMode="cover"
-
-                    style={
-                      styles.articleImage
-                    }
-                  />
-
-                  {/* CONTENT RIGHT */}
-                  <View
-                    style={
-                      styles.articleContent
-                    }
-                  >
-
-                    {/* CATEGORY */}
-                    <Text
-                      style={
-                        styles.category
-                      }
-                    >
-                      {item.category}
-                    </Text>
-
-                    {/* TITLE */}
-                    <Text
-                      numberOfLines={2}
-
-                      style={
-                        styles.articleTitle
-                      }
-                    >
-                      {item.title}
-                    </Text>
-
-                    {/* DATE */}
-                    <Text
-                      style={
-                        styles.date
-                      }
-                    >
-                      {formatDate(
-                        item.createdAt
-                      )}
-                    </Text>
-
-                  </View>
-
-                </TouchableOpacity>
-              )
-            )
+                  <Text style={styles.date}>
+                    {formatDate(item.createdAt)}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            ))
           )}
-
         </View>
-
       </ScrollView>
 
-      {/* FLOATING BUTTON */}
+      {/* FLOAT BUTTON */}
       <TouchableOpacity
-        activeOpacity={0.8}
-
-        style={
-          styles.floatingButton
-        }
-
-        onPress={() =>
-          navigation.navigate(
-            "AddPost"
-          )
-        }
+        style={styles.floatingButton}
+        onPress={() => navigation.navigate("AddPost")}
       >
-
-        <Plus
-          size={24}
-          color="#FFFFFF"
-        />
-
+        <Plus size={26} color="#FFF" />
       </TouchableOpacity>
+
+      {/* ================= LOGOUT MODAL ================= */}
+      <Modal
+        transparent
+        animationType="fade"
+        visible={showLogoutModal}
+        onRequestClose={() => setShowLogoutModal(false)}
+      >
+        <View style={styles.overlay}>
+          <View style={styles.modal}>
+
+            <Text style={styles.modalTitle}>
+              Logout
+            </Text>
+
+            <Text style={styles.modalText}>
+              Apakah kamu yakin ingin keluar dari akun ini?
+            </Text>
+
+            <TouchableOpacity
+              style={styles.logoutBtn}
+              onPress={handleLogout}
+            >
+              <Text style={styles.logoutText}>Logout</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => setShowLogoutModal(false)}
+            >
+              <Text style={styles.cancelText}>Cancel</Text>
+            </TouchableOpacity>
+
+          </View>
+        </View>
+      </Modal>
 
     </SafeAreaView>
   );
 }
-
 const styles = StyleSheet.create({
-
   container: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
-    paddingHorizontal: 24,
+    backgroundColor: "#F6F7FB",
+    paddingHorizontal: 20,
+    marginBottom: -40,
   },
 
-  // HEADER
   header: {
-    fontSize: 20,
-    fontFamily:
-      "Poppins-ExtraBold",
-
+    fontSize: 22,
+    fontFamily: "Poppins-ExtraBold",
     color: colors.green(),
-
-    marginVertical: 10,
+    marginVertical: 12,
   },
 
-  // PROFILE CARD
   card: {
-    backgroundColor: "#FFFFFF",
-
+    backgroundColor: "#FFF",
     borderRadius: 16,
-
     padding: 16,
-
-    marginBottom: 20,
+    marginBottom: 18,
 
     shadowColor: "#000",
-
     shadowOpacity: 0.05,
-
-    shadowRadius: 5,
-
-    elevation: 2,
+    shadowRadius: 8,
+    elevation: 3,
   },
 
   row: {
     flexDirection: "row",
-
     alignItems: "center",
-
     gap: 12,
   },
 
   avatar: {
     width: 55,
     height: 55,
-
-    borderRadius: 12,
+    borderRadius: 14,
+    backgroundColor: "#EEE",
   },
 
   name: {
     fontSize: 15,
-
-    fontFamily:
-      "Poppins-Bold",
-
+    fontFamily: "Poppins-Bold",
     color: "#0F0F0F",
   },
 
   email: {
     fontSize: 12,
-
-    fontFamily:
-      "Poppins-Regular",
-
-    color: "#7887A5",
+    fontFamily: "Poppins-Regular",
+    color: "#777",
   },
 
-  // SECTION
   section: {
-    fontSize: 14,
-
-    fontFamily:
-      "Poppins-SemiBold",
-
+    fontSize: 15,
+    fontFamily: "Poppins-Bold",
     color: colors.green(),
-
-    marginBottom: 14,
+    marginBottom: 12,
   },
 
-  // ARTICLE CONTAINER
   articleContainer: {
-    gap: 14,
+    gap: 12,
   },
 
-  // CARD ARTICLE
   articleCard: {
-    backgroundColor: "#FFF",
-
-    borderRadius: 14,
-
-    overflow: "hidden",
-
     flexDirection: "row",
-
-    alignItems: "center",
-
-    padding: 8,
-
-    elevation: 4,
+    backgroundColor: "#FFF",
+    borderRadius: 14,
+    padding: 10,
 
     shadowColor: "#000",
-
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-
-    shadowOpacity: 0.08,
-
-    shadowRadius: 4,
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 3,
   },
 
-  // IMAGE
   articleImage: {
-    width: 95,
-    height: 95,
-
-    borderRadius: 14,
-
+    width: 85,
+    height: 85,
+    borderRadius: 12,
     backgroundColor: "#EEE",
   },
 
-  // CONTENT
   articleContent: {
     flex: 1,
-
-    paddingHorizontal: 12,
-
+    paddingHorizontal: 10,
     justifyContent: "center",
-
-    gap: 5,
+    gap: 4,
   },
 
-  // CATEGORY
   category: {
     fontSize: 11,
-
-    fontFamily:
-      "Poppins-SemiBold",
-
     color: colors.green(),
+    fontFamily: "Poppins-SemiBold",
   },
 
-  // TITLE
   articleTitle: {
     fontSize: 13,
-
-    fontFamily:
-      "Poppins-Bold",
-
+    fontFamily: "Poppins-Bold",
     color: "#0F0F0F",
   },
 
-  // DATE
   date: {
     fontSize: 10,
-
     color: "#888",
-
-    fontFamily:
-      "Poppins-Regular",
+    fontFamily: "Poppins-Regular",
   },
 
-  // FLOATING BUTTON
   floatingButton: {
     position: "absolute",
-
-    bottom: 30,
-    right: 24,
+    bottom: 65,
+    right: 20,
 
     width: 58,
     height: 58,
-
     borderRadius: 18,
 
-    backgroundColor:
-      colors.green(),
-
+    backgroundColor: colors.green(),
     justifyContent: "center",
     alignItems: "center",
 
     elevation: 6,
-
-    shadowColor: "#000",
-
-    shadowOffset: {
-      width: 0,
-      height: 3,
-    },
-
-    shadowOpacity: 0.2,
-
-    shadowRadius: 5,
   },
+overlay: {
+  flex: 1,
+  backgroundColor: "rgba(0,0,0,0.5)",
+  justifyContent: "center",
+  alignItems: "center",
+},
+
+modal: {
+  width: "80%",
+  backgroundColor: "#FFF",
+  borderRadius: 16,
+  padding: 20,
+  alignItems: "center",
+  gap: 10,
+},
+
+modalTitle: {
+  fontSize: 16,
+  fontFamily: "Poppins-Bold",
+  color: "#0F0F0F",
+},
+
+modalText: {
+  fontSize: 12,
+  color: "#666",
+  textAlign: "center",
+  fontFamily: "Poppins-Regular",
+},
+
+logoutBtn: {
+  backgroundColor: "red",
+  paddingVertical: 10,
+  paddingHorizontal: 30,
+  borderRadius: 10,
+  marginTop: 10,
+},
+
+logoutText: {
+  color: "#FFF",
+  fontFamily: "Poppins-SemiBold",
+},
+
+cancelText: {
+  marginTop: 10,
+  color: "#555",
+  fontFamily: "Poppins-Medium",
+},
 });

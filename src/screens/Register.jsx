@@ -24,6 +24,8 @@ import {
 } from "lucide-react-native";
 
 import { colors } from "../../assets/theme";
+import { supabase }
+from "../libs/supabase";
 
 const Register = () => {
   const navigation = useNavigation();
@@ -71,15 +73,86 @@ const Register = () => {
     password,
     confirmPassword,
   ]);
+  const handleRegister = async () => {
 
-  const handleRegister = () => {
-    setLoading(true);
+  let errorMessage = "";
 
-    setTimeout(() => {
-      setLoading(false);
-      navigation.replace("MainApp");
-    }, 1500);
-  };
+  if (password !== confirmPassword) {
+    errorMessage =
+      "Password dan konfirmasi password tidak cocok.";
+
+  } else if (password.length < 8) {
+
+    errorMessage =
+      "Panjang kata sandi harus minimal 8 karakter.";
+
+  } else {
+
+    const passwordRegex =
+      /^(?=.*[A-Za-z])(?=.*\d).+$/;
+
+    if (!passwordRegex.test(password)) {
+
+      errorMessage =
+        "Password harus mengandung kombinasi huruf dan angka.";
+    }
+  }
+
+  if (errorMessage) {
+    Alert.alert("Error", errorMessage);
+    return;
+  }
+
+  setLoading(true);
+
+  try {
+
+    const {
+      data: authData,
+      error: signUpError,
+    } =
+      await supabase.auth.signUp({
+        email,
+        password,
+      });
+
+    if (signUpError)
+      throw signUpError;
+
+    const { error: insertError } =
+      await supabase
+        .from("users")
+        .upsert({
+          id: authData.user.id,
+          full_name: fullName,
+          email: email,
+          photo_url:
+            "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=crop&w=2680&q=80",
+
+          followers_count: 0,
+          following_count: 0,
+          total_post: 0,
+          created_at:
+            new Date().toISOString(),
+        });
+
+    if (insertError)
+      throw insertError;
+
+    setLoading(false);
+
+    navigation.navigate("Login");
+
+  } catch (error) {
+
+    setLoading(false);
+
+    Alert.alert(
+      "Error",
+      error.message
+    );
+  }
+};
 
   return (
     <SafeAreaView style={styles.safeArea}>

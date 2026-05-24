@@ -1,25 +1,93 @@
-import { useState } from "react";
+import React, { useState, useEffect } from "react";
+
 import {
   ScrollView,
   StyleSheet,
   Text,
   View,
   StatusBar,
+  TouchableOpacity,
+  ActivityIndicator,
 } from "react-native";
+
 import { SafeAreaView } from "react-native-safe-area-context";
+
 import { Bell } from "lucide-react-native";
+
 import { colors } from "../../assets/theme";
+
 import HealthList from "../components/HealthList";
-import { blogs } from "../data/blogs";
-import { CategoryList } from "../data/categories";
+
+import { supabase } from "../libs/supabase";
+
+// ================= CATEGORY =================
+const dataCategory = [
+  { id: 1, name: "Popular" },
+  { id: 2, name: "Healthy" },
+  { id: 3, name: "Fitness" },
+  { id: 4, name: "Nutrition" },
+  { id: 5, name: "Lifestyle" },
+  { id: 6, name: "Mental Health" },
+];
+
+// ================= NORMALIZER =================
+const normalize = (text) =>
+  text?.toLowerCase().replace(/\s+/g, " ").trim();
 
 export default function Home() {
-  const [data, setData] = useState(blogs);
-  const [selectedCategory, setSelectedCategory] = useState(1);
+  const [data, setData] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState("Popular");
+  const [loading, setLoading] = useState(true);
+
+  // ================= FETCH BLOGS =================
+  const getBlogs = async (category) => {
+    try {
+      setLoading(true);
+
+      const { data: blogs, error } = await supabase
+        .from("blogs")
+        .select("*");
+
+      if (error) throw error;
+
+      let filtered = blogs || [];
+
+      // ================= POPULAR =================
+      if (category === "Popular") {
+        filtered = filtered
+          .sort((a, b) => (b.totalLikes || 0) - (a.totalLikes || 0))
+          .slice(0, 10);
+      }
+
+      // ================= CATEGORY FILTER (SAFE FIX) =================
+      else {
+        filtered = filtered.filter(
+          (item) =>
+            normalize(item.category) === normalize(category)
+        );
+      }
+
+      setData(filtered);
+      setLoading(false);
+    } catch (error) {
+      console.log("ERROR FETCH BLOGS:", error);
+      setLoading(false);
+    }
+  };
+
+  // ================= FIRST LOAD =================
+  useEffect(() => {
+    getBlogs(selectedCategory);
+  }, []);
+
+  // ================= CHANGE CATEGORY =================
+  const handleCategory = (categoryName) => {
+    setSelectedCategory(categoryName);
+    getBlogs(categoryName);
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      {/* STATUS BAR */}
       <StatusBar barStyle="dark-content" backgroundColor={colors.white()} />
 
       {/* HEADER */}
@@ -35,35 +103,43 @@ export default function Home() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ paddingHorizontal: 24 }}
         >
-          {CategoryList.map((item) => {
-            const isActive = item.id === selectedCategory;
+          {dataCategory.map((item) => {
+            const isActive = item.name === selectedCategory;
 
             return (
-              <View
+              <TouchableOpacity
                 key={item.id}
-                style={[category.item, isActive && category.itemActive]}
+                style={[
+                  category.item,
+                  isActive && category.itemActive,
+                ]}
+                onPress={() => handleCategory(item.name)}
               >
                 <Text
-                  onPress={() => setSelectedCategory(item.id)}
                   style={[
                     category.title,
                     isActive && category.titleActive,
                   ]}
                 >
-                  {item.categoryName}
+                  {item.name}
                 </Text>
-              </View>
+              </TouchableOpacity>
             );
           })}
         </ScrollView>
       </View>
 
-      {/* LIST ARTIKEL */}
-      <HealthList data={data} />
+      {/* LIST */}
+      {loading ? (
+        <View style={{ marginTop: 20 }}>
+          <ActivityIndicator size="large" color={colors.green()} />
+        </View>
+      ) : (
+        <HealthList data={data} />
+      )}
     </SafeAreaView>
   );
 }
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useCallback } from "react";
 
 import {
   StyleSheet,
@@ -21,14 +21,18 @@ import {
   Bookmark,
 } from "lucide-react-native";
 
-import { useNavigation, useRoute } from "@react-navigation/native";
+import {
+  useNavigation,
+  useRoute,
+  useFocusEffect,
+} from "@react-navigation/native";
 
 import { colors } from "../../assets/theme";
 import { formatDate } from "../utils/formatDate";
 import { formatNumber } from "../utils/formatNumber";
+import { supabase } from "../libs/supabase";
 
-const API_URL =
-  "https://6a01af0736fb6ad04de177e8.mockapi.io/articles";
+import { useBookmark } from "../data/BookmarkContext";
 
 export default function Detail() {
   const navigation = useNavigation();
@@ -36,6 +40,8 @@ export default function Detail() {
 
   const item = route?.params?.item;
 
+  const { bookmarks, toggleBookmark } = useBookmark();
+  const [data, setData] = useState(item);
   const [showMenu, setShowMenu] = useState(false);
 
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -52,26 +58,55 @@ export default function Detail() {
     outputRange: [0, 60],
   });
 
-  if (!item) return null;
+  const isBookmarked = bookmarks.some(
+    (b) => b.id === data?.id
+  );
 
+  useFocusEffect(
+    useCallback(() => {
+      const fetchDetail = async () => {
+        const { data: result, error } = await supabase
+          .from("blogs")
+          .select("*")
+          .eq("id", item.id)
+          .single();
+
+        if (!error && result) {
+          setData(result);
+        }
+      };
+
+      fetchDetail();
+    }, [item.id])
+  );
+
+  if (!data) return null;
+
+  // DELETE POST
   const handleDelete = async () => {
     try {
-      await fetch(`${API_URL}/${item.id}`, {
-        method: "DELETE",
-      });
+      const { error } = await supabase
+        .from("blogs")
+        .delete()
+        .eq("id", data.id);
+
+      if (error) throw error;
 
       setShowMenu(false);
 
       navigation.goBack();
 
-      // optional notif setelah balik
       setTimeout(() => {
         Alert.alert("Success", "Post berhasil dihapus");
       }, 300);
 
     } catch (error) {
       console.log(error);
-      Alert.alert("Error", "Gagal menghapus post");
+
+      Alert.alert(
+        "Error",
+        "Gagal menghapus post"
+      );
     }
   };
 
@@ -82,20 +117,40 @@ export default function Detail() {
       <Animated.View
         style={[
           styles.header,
-          { transform: [{ translateY: headerY }] },
+          {
+            transform: [
+              { translateY: headerY },
+            ],
+          },
         ]}
       >
+
         {/* BACK */}
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <ArrowLeft color={colors.grey(0.6)} size={24} />
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+        >
+          <ArrowLeft
+            color={colors.grey(0.6)}
+            size={24}
+          />
         </TouchableOpacity>
 
         {/* RIGHT ICON */}
-        <View style={{ flexDirection: "row", gap: 20 }}>
-          <Share2 color={colors.grey(0.6)} size={24} />
+        <View
+          style={{
+            flexDirection: "row",
+            gap: 20,
+          }}
+        >
+          <Share2
+            color={colors.grey(0.6)}
+            size={24}
+          />
 
           <TouchableOpacity
-            onPress={() => setShowMenu(!showMenu)}
+            onPress={() =>
+              setShowMenu(!showMenu)
+            }
           >
             <MoreVertical
               color={colors.grey(0.6)}
@@ -104,7 +159,7 @@ export default function Detail() {
           </TouchableOpacity>
         </View>
 
-        {/* MENU POPUP */}
+        {/* POPUP MENU */}
         {showMenu && (
           <View style={styles.popupMenu}>
 
@@ -113,10 +168,18 @@ export default function Detail() {
               style={styles.popupItem}
               onPress={() => {
                 setShowMenu(false);
-                navigation.navigate("EditPost", { item });
+
+                navigation.navigate(
+                  "EditPost",
+                  {
+                    item: data,
+                  }
+                );
               }}
             >
-              <Text style={styles.popupText}>Edit</Text>
+              <Text style={styles.popupText}>
+                Edit
+              </Text>
             </TouchableOpacity>
 
             {/* DELETE */}
@@ -129,7 +192,10 @@ export default function Detail() {
                   "Delete Post",
                   "Yakin ingin menghapus post ini?",
                   [
-                    { text: "Cancel", style: "cancel" },
+                    {
+                      text: "Cancel",
+                      style: "cancel",
+                    },
                     {
                       text: "Delete",
                       style: "destructive",
@@ -139,7 +205,12 @@ export default function Detail() {
                 );
               }}
             >
-              <Text style={[styles.popupText, { color: "red" }]}>
+              <Text
+                style={[
+                  styles.popupText,
+                  { color: "red" },
+                ]}
+              >
                 Delete
               </Text>
             </TouchableOpacity>
@@ -154,66 +225,112 @@ export default function Detail() {
           [
             {
               nativeEvent: {
-                contentOffset: { y: scrollY },
+                contentOffset: {
+                  y: scrollY,
+                },
               },
             },
           ],
-          { useNativeDriver: true }
+          {
+            useNativeDriver: true,
+          }
         )}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scroll}
       >
+
         <Image
-          source={{ uri: item.image }}
+          source={{ uri: data.image }}
           style={styles.image}
         />
 
+        {/* META */}
         <View style={styles.meta}>
           <Text style={styles.category}>
-            {item.category}
+            {data.category}
           </Text>
 
           <Text style={styles.date}>
-            {formatDate(item.createdAt || item.date)}
+            {formatDate(data.createdAt)}
           </Text>
         </View>
 
+        {/* TITLE */}
         <Text style={styles.title}>
-          {item.title}
+          {data.title}
         </Text>
 
+        {/* CONTENT */}
         <Text style={styles.content}>
-          {item.description || "Konten belum tersedia"}
+          {data.content ||
+            "Konten belum tersedia"}
         </Text>
+
       </Animated.ScrollView>
 
       {/* BOTTOM BAR */}
       <Animated.View
         style={[
           styles.bottomBar,
-          { transform: [{ translateY: bottomBarY }] },
+          {
+            transform: [
+              { translateY: bottomBarY },
+            ],
+          },
         ]}
       >
+
+        {/* LIKES */}
         <View style={styles.row}>
           <Heart size={24} color="#888" />
+
           <Text style={styles.info}>
-            {formatNumber(item.totalLikes || 0)}
+            {formatNumber(
+              data.totalLikes || 0
+            )}
           </Text>
         </View>
 
+        {/* COMMENTS */}
         <View style={styles.row}>
-          <MessageCircle size={24} color="#888" />
+          <MessageCircle
+            size={24}
+            color="#888"
+          />
+
           <Text style={styles.info}>
-            {formatNumber(item.totalComments || 0)}
+            {formatNumber(
+              data.totalComments || 0
+            )}
           </Text>
         </View>
 
-        <Bookmark size={24} color="#888" />
-      </Animated.View>
+        {/* BOOKMARK */}
+        <TouchableOpacity
+          onPress={() =>
+            toggleBookmark(data)
+          }
+        >
+          <Bookmark
+            size={24}
+            color={
+              isBookmarked
+                ? colors.green()
+                : "#888"
+            }
+            fill={
+              isBookmarked
+                ? colors.green()
+                : "transparent"
+            }
+          />
+        </TouchableOpacity>
 
+      </Animated.View>
     </SafeAreaView>
   );
 }
+
 const styles = StyleSheet.create({
 
   container: {
@@ -224,6 +341,7 @@ const styles = StyleSheet.create({
   // HEADER
   header: {
     position: "absolute",
+
     top: 30,
     left: 0,
     right: 0,
@@ -243,7 +361,7 @@ const styles = StyleSheet.create({
   scroll: {
     paddingTop: 50,
     paddingHorizontal: 20,
-    paddingBottom: 100,
+    paddingBottom: 80,
   },
 
   // IMAGE
@@ -262,7 +380,7 @@ const styles = StyleSheet.create({
 
   category: {
     color: colors.green(),
-    fontSize: 12,
+    fontSize: 14,
     fontFamily: "Poppins-SemiBold",
   },
 
@@ -292,6 +410,7 @@ const styles = StyleSheet.create({
   // BOTTOM BAR
   bottomBar: {
     position: "absolute",
+
     bottom: 0,
     left: 0,
     right: 0,
@@ -322,6 +441,7 @@ const styles = StyleSheet.create({
   // POPUP MENU
   popupMenu: {
     position: "absolute",
+
     top: 55,
     right: 20,
 

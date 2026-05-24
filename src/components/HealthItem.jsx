@@ -4,9 +4,16 @@ import {
   StyleSheet,
   ImageBackground,
 } from "react-native";
+import { colors } from "../../assets/theme";
 import { Bookmark } from "lucide-react-native";
+import { formatDate } from "../utils/formatDate";
+import { useBookmark } from "../data/BookmarkContext";
+import { TouchableOpacity } from "react-native";
 
 export default function HealthItem({ item }) {
+const { toggleBookmark, bookmarks } = useBookmark();
+
+const isBookmarked = bookmarks.some((b) => b.id === item.id);
   return (
     <View style={styles.cardItem}>
       <ImageBackground
@@ -16,10 +23,16 @@ export default function HealthItem({ item }) {
       >
         <View style={styles.overlay}>
 
-          {/* ICON */}
-          <View style={styles.iconWrapper}>
-            <Bookmark color="#FFFFFF" size={20} />
-          </View>
+  <TouchableOpacity
+  style={styles.iconWrapper}
+  onPress={() => toggleBookmark(item)}
+>
+  <Bookmark
+    color={isBookmarked ? colors.green() : "#FFFFFF"}
+    fill={isBookmarked ? colors.green() : "transparent"}
+    size={20}
+  />
+</TouchableOpacity>
 
           {/* TEXT */}
           <View style={styles.info}>
@@ -30,7 +43,9 @@ export default function HealthItem({ item }) {
             <View style={styles.rowBottom}>
               <Text style={styles.category}>{item.category}</Text>
               <Text style={styles.separator}>-</Text>
-              <Text style={styles.date}>{item.date}</Text>
+              <Text style={styles.date}>
+  {formatDate(item.createdAt)}
+</Text>
             </View>
           </View>
 

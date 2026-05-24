@@ -1,32 +1,45 @@
-import React from "react";
+import React, { useState, useCallback } from "react";
+
 import {
   ScrollView,
-  View,
   StyleSheet,
   TouchableOpacity,
+  ActivityIndicator,
+  RefreshControl,
 } from "react-native";
-import HealthItem from "./HealthItem";
-import { useNavigation } from "@react-navigation/native";
+
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
+
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 
-export default function HealthList({ data }) {
+import HealthItem from "./HealthItem";
+
+import { supabase } from "../libs/supabase";
+
+export default function HealthList({ data = [] }) {
   const navigation = useNavigation();
-  const tabBarHeight = useBottomTabBarHeight(); // ambil tinggi navbar bawah
+  const tabBarHeight = useBottomTabBarHeight();
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    setTimeout(() => setRefreshing(false), 1000);
+  }, []);
 
   return (
     <ScrollView
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+      }
       contentContainerStyle={[
         styles.container,
-        {
-          flexGrow: 1,
-          paddingBottom: tabBarHeight, // biar tidak ketabrak navbar
-        },
+        { flexGrow: 1, paddingBottom: tabBarHeight },
       ]}
     >
-      {data.map((item) => (
+      {data.map((item, index) => (
         <TouchableOpacity
-          key={item.id}
+          key={`${item?.id ?? "no-id"}-${index}`}
           activeOpacity={0.8}
           onPress={() => navigation.navigate("Detail", { item })}
         >

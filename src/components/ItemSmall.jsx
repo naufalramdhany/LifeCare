@@ -1,31 +1,92 @@
-import { StyleSheet, Text, View } from "react-native";
-import { ReceiptText, Clock, MessageCircle } from "lucide-react-native";
+import {
+  StyleSheet,
+  Text,
+  View,
+  TouchableOpacity,
+} from "react-native";
+
+import {
+  Bookmark,
+  Clock,
+  Heart,
+} from "lucide-react-native";
+
+import { formatDate } from "../utils/formatDate";
 import { colors } from "../../assets/theme";
+import { useBookmark } from "../data/BookmarkContext";
 
 const ItemSmall = ({ item }) => {
+
+  const { bookmarks, toggleBookmark } = useBookmark();
+
+  const isBookmarked = bookmarks.some(
+    (b) => b.id === item.id
+  );
+
   return (
     <View style={styles.cardItem}>
       <View style={styles.cardContent}>
         
         {/* Header */}
         <View style={styles.header}>
+
           <View style={{ gap: 5, flex: 1 }}>
-            <Text style={styles.cardCategory}>{item.category}</Text>
+            <Text style={styles.cardCategory}>
+              {item.category || "No Category"}
+            </Text>
+
             <Text style={styles.cardTitle} numberOfLines={2}>
-              {item.title}
+              {item.title || "No Title"}
             </Text>
           </View>
 
-          <ReceiptText color={colors.grey(0.6)} size={20} />
+          <TouchableOpacity
+            onPress={() => toggleBookmark(item)}
+          >
+            <Bookmark
+              size={20}
+              color={
+                isBookmarked
+                  ? colors.green()
+                  : colors.grey(0.6)
+              }
+              fill={
+                isBookmarked
+                  ? colors.green()
+                  : "transparent"
+              }
+            />
+          </TouchableOpacity>
+
         </View>
 
         {/* Info bawah */}
         <View style={styles.cardInfo}>
-          <Clock size={10} color={colors.grey(0.6)} />
-          <Text style={styles.cardText}>{item.date}</Text>
+          
+          {/* TANGGAL */}
+          <Clock
+            size={10}
+            color={colors.grey(0.6)}
+            style={{ marginBottom: 3 }}
+          />
 
-          <MessageCircle size={10} color={colors.grey(0.6)} />
-          <Text style={styles.cardText}>{item.comment}</Text>
+          <Text style={styles.cardText}>
+            {item.createdAt
+              ? formatDate(item.createdAt)
+              : "-"}
+          </Text>
+
+          {/* LIKES */}
+          <Heart
+            size={10}
+            color={colors.grey(0.6)}
+            style={{ marginBottom: 3 }}
+          />
+
+          <Text style={styles.cardText}>
+            {item.totalLikes || 0}
+          </Text>
+
         </View>
 
       </View>
@@ -37,16 +98,16 @@ export default ItemSmall;
 
 const styles = StyleSheet.create({
   cardItem: {
-    backgroundColor: "#FFFFFF", // 🔥 putih
+    backgroundColor: "#FFFFFF",
     borderRadius: 12,
-
-    // 🔥 shadow seperti ItemBookmark
     elevation: 4,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
     shadowOpacity: 0.1,
     shadowRadius: 4,
-
     marginHorizontal: 24,
     marginVertical: 6,
     padding: 12,

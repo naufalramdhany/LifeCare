@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import {
   StyleSheet,
   Text,
@@ -6,29 +6,25 @@ import {
   Animated,
   TouchableOpacity,
   TextInput,
+  ActivityIndicator,
 } from "react-native";
+
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Search, X } from "lucide-react-native";
 import colors from "../../assets/theme/colors";
 import ItemSmall from "../components/ItemSmall";
-import { blogs } from "../data/blogs";
 import { useNavigation } from "@react-navigation/native";
+import { supabase } from "../libs/supabase";
 
-// Tinggi header
 const HEADER_HEIGHT = 100;
 
 export default function Discover() {
   const navigation = useNavigation();
 
-  // State search
   const [search, setSearch] = useState("");
+  const [blogs, setBlogs] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  // Filter data berdasarkan title
-  const filteredBlogs = blogs.filter((item) =>
-    item.title.toLowerCase().includes(search.toLowerCase())
-  );
-
-  // Animasi scroll
   const scrollY = useRef(new Animated.Value(0)).current;
 
   const clampedScroll = Animated.diffClamp(scrollY, 0, HEADER_HEIGHT);
@@ -45,9 +41,59 @@ export default function Discover() {
     extrapolate: "clamp",
   });
 
+  // ================= FETCH RANDOM 5 =================
+  const getRandomBlogs = async () => {
+    try {
+      setLoading(true);
+
+      const { data, error } = await supabase
+        .from("blogs")
+        .select("*");
+
+      if (error) throw error;
+
+      // shuffle random
+      const shuffled = data.sort(() => 0.5 - Math.random());
+
+      setBlogs(shuffled.slice(0, 5));
+
+      setLoading(false);
+    } catch (error) {
+      console.log(error);
+      setLoading(false);
+    }
+  };
+
+  // ================= SEARCH =================
+  const searchBlogs = async (text) => {
+    setSearch(text);
+
+    if (text.trim() === "") {
+      getRandomBlogs();
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from("blogs")
+        .select("*")
+        .ilike("title", `%${text}%`);
+
+      if (error) throw error;
+
+      setBlogs(data);
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  useEffect(() => {
+    getRandomBlogs();
+  }, []);
+
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      
+
       {/* HEADER */}
       <Animated.View
         style={[
@@ -62,21 +108,21 @@ export default function Discover() {
           <Text style={styles.title}>Discover</Text>
         </View>
 
-        {/* SEARCH BAR */}
+        {/* SEARCH */}
         <View style={styles.searchContainer}>
           <View style={styles.bar}>
             <Search size={18} color="#7887A5" />
 
             <TextInput
-              placeholder="Search healthy tips..."
+              placeholder="Search blogs..."
               placeholderTextColor="#7887A5"
               value={search}
-              onChangeText={setSearch}
+              onChangeText={searchBlogs}
               style={styles.input}
             />
 
             {search !== "" && (
-              <TouchableOpacity onPress={() => setSearch("")}>
+              <TouchableOpacity onPress={() => searchBlogs("")}>
                 <X size={18} color="#7887A5" />
               </TouchableOpacity>
             )}
@@ -84,33 +130,41 @@ export default function Discover() {
         </View>
       </Animated.View>
 
-      {/* LIST BLOG */}
-      <Animated.FlatList
-        data={filteredBlogs}
-        keyExtractor={(item) => item.id.toString()}
-        showsVerticalScrollIndicator={false}
-        scrollEventThrottle={16}
-        onScroll={Animated.event(
-          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-          { useNativeDriver: true }
-        )}
-        contentContainerStyle={{
-          paddingTop: HEADER_HEIGHT + 10,
-          paddingBottom: 80,
-        }}
-        renderItem={({ item }) => (
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => navigation.navigate("Detail", { item })}
-          >
-            <ItemSmall item={item} />
-          </TouchableOpacity>
-        )}
-      />
+      {/* LIST */}
+      {loading ? (
+        <View style={{ flex: 1, justifyContent: "center" }}>
+          <ActivityIndicator size="large" color={colors.green()} />
+        </View>
+      ) : (
+        <Animated.FlatList
+          data={blogs}
+          keyExtractor={(item) => item.id.toString()}
+          showsVerticalScrollIndicator={false}
+          scrollEventThrottle={16}
+          onScroll={Animated.event(
+            [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+            { useNativeDriver: true }
+          )}
+          contentContainerStyle={{
+            paddingTop: HEADER_HEIGHT + 10,
+            paddingBottom: 80,
+          }}
+          renderItem={({ item }) => (
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() =>
+                navigation.navigate("Detail", { item })
+              }
+            >
+              <ItemSmall item={item} />
+            </TouchableOpacity>
+          )}
+        />
+      )}
+
     </SafeAreaView>
   );
 }
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,

@@ -26,7 +26,7 @@ import colors from "../../assets/theme/colors";
 
 import {
   Home as HomeIcon,
-  Compass,
+  Search as SearchIcon,
   Bookmark as BookmarkIcon,
   User,
 } from "lucide-react-native";
@@ -85,7 +85,7 @@ function MainApp() {
 
         options={{
           tabBarIcon: ({ color }) => (
-            <Compass
+            <SearchIcon
               color={color}
               size={22}
             />

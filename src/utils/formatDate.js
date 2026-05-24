@@ -1,15 +1,41 @@
-export const formatDate = (date) => {
+export const formatDate =
+  createdAt => {
 
-  if (!date) return "";
+    if (createdAt) {
 
-  const newDate = new Date(date);
+      const createdAtDate =
+        new Date(createdAt);
 
-  return newDate.toLocaleDateString(
-    "id-ID",
-    {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
+      const months = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov",
+        "Dec",
+      ];
+
+      const year =
+        createdAtDate.getFullYear();
+
+      const month =
+        months[
+          createdAtDate.getMonth()
+        ];
+
+      const day =
+        createdAtDate.getDate();
+
+      return `${day} ${month} ${year}`;
+
+    } else {
+
+      return "";
     }
-  );
 };

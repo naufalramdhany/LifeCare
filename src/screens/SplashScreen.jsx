@@ -8,18 +8,65 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { colors } from "../../assets/theme";
+import AsyncStorage
+from "@react-native-async-storage/async-storage";
 
 const SplashScreen = () => {
   const navigation = useNavigation();
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      navigation.replace("Login");
-    }, 5000);
+useEffect(() => {
+  checkToken();
+}, []);
 
-    return () => clearTimeout(timer);
-  }, []);
+const checkToken = async () => {
 
+  try {
+
+    const userDataJSON =
+      await AsyncStorage.getItem(
+        "userData"
+      );
+
+    if (userDataJSON) {
+
+      const userData =
+        JSON.parse(userDataJSON);
+
+      const {
+        token,
+        expires,
+      } = userData;
+
+      const currentTime =
+        new Date().getTime();
+
+      if (token && currentTime <= expires) {
+
+        navigation.replace(
+          "MainApp"
+        );
+
+      } else {
+
+        navigation.replace(
+          "Login"
+        );
+      }
+
+    } else {
+
+      navigation.replace(
+        "Login"
+      );
+    }
+
+  } catch (error) {
+
+    navigation.replace(
+      "Login"
+    );
+  }
+};
   return (
     <SafeAreaView style={styles.container}>
       
